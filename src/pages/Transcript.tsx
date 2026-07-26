@@ -502,7 +502,7 @@ const Transcript = () => {
                               <p className="text-sm font-bold text-studelle-emerald/60 tracking-wider uppercase">{grade.courseCode || '-'}</p>
                            </td>
                            <td className="px-12 py-10">
-                              <p className="text-lg font-serif font-bold text-studelle-emerald tracking-tight italic">{grade.courseName}</p>
+                              <p className="text-lg font-serif font-bold text-studelle-emerald tracking-tight not-italic">{grade.courseName}</p>
                               {isEditing ? (
                                 <div className="flex items-center gap-2 mt-2">
                                   <span className="text-[10px] font-bold text-studelle-emerald/30 uppercase">Sem:</span>

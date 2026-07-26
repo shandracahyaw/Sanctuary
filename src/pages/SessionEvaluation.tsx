@@ -470,7 +470,7 @@ const SessionEvaluation = () => {
                           <span className="opacity-20">|</span>
                           <span className="font-serif italic">{selectedCourse.category}</span>
                         </div>
-                        <h3 className="text-4xl font-serif font-bold tracking-tight leading-none italic">{selectedCourse.name}</h3>
+                        <h3 className="text-4xl font-serif font-bold tracking-tight leading-none not-italic">{selectedCourse.name}</h3>
                     </div>
                     <button 
                       onClick={handleDownloadPDF}

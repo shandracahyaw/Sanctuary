@@ -336,7 +336,7 @@ const Curriculum = () => {
                  value={formData.name}
                  onChange={(e) => setFormData({...formData, name: e.target.value})}
                  placeholder="Contoh: Matematika Murni" 
-                 className="studelle-input bg-studelle-cream border-studelle-emerald/5"
+                 className="studelle-input bg-studelle-cream border-studelle-emerald/5 font-serif font-bold not-italic"
                />
             </div>
             <div className="space-y-3">
@@ -439,7 +439,7 @@ const Curriculum = () => {
                             <p className="text-[10px] font-medium text-studelle-emerald/40 mt-1">{course.category}</p>
                          </td>
                          <td className="px-12 py-10">
-                            <p className="text-lg font-serif font-bold text-studelle-emerald tracking-tight italic">{course.name}</p>
+                            <p className="text-lg font-serif font-bold text-studelle-emerald tracking-tight not-italic">{course.name}</p>
                           </td>
                           <td className="px-12 py-10 text-center">
                              <div className="inline-flex flex-col items-center">

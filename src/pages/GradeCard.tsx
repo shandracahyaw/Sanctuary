@@ -527,7 +527,7 @@ const GradeCard = () => {
                  <select 
                    value={formData.courseId}
                    onChange={(e) => setFormData({...formData, courseId: e.target.value})}
-                   className="studelle-input appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/20"
+                   className="studelle-input appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/20 font-serif font-bold not-italic"
                  >
                     <option value="">Klik untuk memilih...</option>
                     {activeCourses.map(c => (
@@ -644,7 +644,7 @@ const GradeCard = () => {
                                  <p className="text-sm font-bold text-studelle-emerald/60 tracking-wider uppercase">{grade.courseCode || '-'}</p>
                               </td>
                               <td className="px-12 py-10">
-                                 <p className="text-lg font-serif font-bold text-studelle-emerald tracking-tight italic">{grade.courseName}</p>
+                                 <p className="text-lg font-serif font-bold text-studelle-emerald tracking-tight not-italic">{grade.courseName}</p>
                               </td>
                               <td className="px-12 py-10 text-center text-base font-bold text-studelle-emerald/40 tracking-widest">{grade.sks}</td>
                               <td className="px-12 py-10 text-center">

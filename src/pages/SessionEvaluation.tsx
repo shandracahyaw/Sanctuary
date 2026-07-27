@@ -31,12 +31,12 @@ const SessionEvaluation = () => {
   const [submitting, setSubmitting] = useState(false);
   
   const [editingCell, setEditingCell] = useState<{ id: string | null, session: number, type: string } | null>(null);
-  const [editValue, setEditValue] = useState<number>(0);
+  const [editValue, setEditValue] = useState<number | string>('');
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{ session: number; type: string; score: number | string }>({
     session: 1,
     type: 'Kehadiran',
-    score: 0
+    score: ''
   });
 
   useEffect(() => {
@@ -82,9 +82,7 @@ const SessionEvaluation = () => {
 
   const isTutonAvailable = (session: number, sem: number = activeSem, currentIsBPro: boolean = isBPro) => {
     if (currentIsBPro) return false;
-    if (sem >= 1 && sem <= 3) return [1, 2, 3, 4, 5, 6, 7, 8].includes(session);
-    if (sem >= 4 && sem <= 8) return [1, 2, 4, 6, 8].includes(session);
-    return false;
+    return [1, 2, 3, 4, 5, 6, 7, 8].includes(session);
   };
 
   const isTMKAvailable = (session: number) => {
@@ -108,8 +106,8 @@ const SessionEvaluation = () => {
       const tmkSum = tmkSessions.reduce((sum, s) => sum + getScoreFromList(evalsList, s, 'TMK'), 0);
       return tmkSum / 3;
     } else {
-      const kehSessions = (sem >= 1 && sem <= 3) ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 4, 6, 8];
-      const tutSessions = (sem >= 1 && sem <= 3) ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 4, 6, 8];
+      const kehSessions = [1, 2, 3, 4, 5, 6, 7, 8];
+      const tutSessions = [1, 2, 3, 4, 5, 6, 7, 8];
       const tmkSessions = [3, 5, 7];
 
       const kehSum = kehSessions.reduce((sum, s) => sum + getScoreFromList(evalsList, s, 'Kehadiran'), 0);
@@ -190,21 +188,21 @@ const SessionEvaluation = () => {
 
     // Header Background
     doc.setFillColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.rect(0, 0, 210, 40, 'F');
+    doc.rect(0, 0, 210, 36, 'F');
 
     // Header Text
     doc.setTextColor(255, 209, 0);
     doc.setFont("times", "bold");
-    doc.setFontSize(22);
-    doc.text("INDONESIA OPEN UNIVERSITY", 105, 20, { align: "center" });
+    doc.setFontSize(20);
+    doc.text("INDONESIA OPEN UNIVERSITY", 105, 18, { align: "center" });
 
     doc.setFont("times", "bold");
     doc.setFontSize(8);
-    doc.text("Personal Information System Academic (SIA) - Transferred from MyUT Website", 105, 30, { align: "center" });
+    doc.text("Personal Information System Academic (SIA) - Transferred from MyUT Website", 105, 27, { align: "center" });
 
     // Identity Section title
     const idTitle = "IDENTITAS MAHASISWA";
-    const titleY = 58; 
+    const titleY = 46; 
 
     // Identity Content
     const identityLabels = [
@@ -216,18 +214,18 @@ const SessionEvaluation = () => {
       { label: "UPBJJ-UT DAERAH", value: "MAKASSAR" },
     ];
 
-    const boxStartY = titleY + 5;
-    const boxHeight = 55;
-    const rowHeight = 7.0;
+    const boxStartY = titleY + 4;
+    const boxHeight = 48;
+    const rowHeight = 6.5;
     const verticalPadding = (boxHeight - ((identityLabels.length - 1) * rowHeight)) / 2;
     const contentStartY = boxStartY + verticalPadding;
 
     // Dimensions
-    const photoBoxWidth = 45;
-    const photoBoxX = 7;
+    const photoBoxWidth = 38;
+    const photoBoxX = 10;
     const gap = 5;
     const identityBoxX = photoBoxX + photoBoxWidth + gap;
-    const identityBoxWidth = 196 - photoBoxWidth - gap;
+    const identityBoxWidth = 190 - photoBoxWidth - gap;
 
     // Draw Boxes
     doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
@@ -244,11 +242,11 @@ const SessionEvaluation = () => {
       try {
         const props = doc.getImageProperties(photoData);
         const ratio = props.width / props.height;
-        let targetW = photoBoxWidth - 8;
+        let targetW = photoBoxWidth - 6;
         let targetH = targetW / ratio;
         
-        if (targetH > boxHeight - 8) {
-          targetH = boxHeight - 8;
+        if (targetH > boxHeight - 6) {
+          targetH = boxHeight - 6;
           targetW = targetH * ratio;
         }
         
@@ -256,21 +254,21 @@ const SessionEvaluation = () => {
         const renderY = boxStartY + (boxHeight - targetH) / 2;
         doc.addImage(photoData, 'PNG', renderX, renderY, targetW, targetH, undefined, 'FAST');
       } catch (e) {
-        doc.addImage(photoData, 'PNG', photoBoxX + 4, boxStartY + 4, photoBoxWidth - 8, boxHeight - 8, undefined, 'FAST');
+        doc.addImage(photoData, 'PNG', photoBoxX + 3, boxStartY + 3, photoBoxWidth - 6, boxHeight - 6, undefined, 'FAST');
       }
     }
 
     doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
     doc.setFont("times", "bold");
-    doc.setFontSize(12);
+    doc.setFontSize(11);
     doc.text(idTitle, identityBoxX + 4, titleY);
     const idTitleWidth = doc.getTextWidth(idTitle);
-    doc.line(identityBoxX + 4, titleY + 2, identityBoxX + 4 + idTitleWidth, titleY + 2);
+    doc.line(identityBoxX + 4, titleY + 1.5, identityBoxX + 4 + idTitleWidth, titleY + 1.5);
 
-    doc.setFontSize(10);
+    doc.setFontSize(9);
     doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
 
-    const labelColumnWidth = 45;
+    const labelColumnWidth = 40;
     const colonWidth = 3;
     identityLabels.forEach((item, i) => {
       doc.setFont("times", "bold");
@@ -278,7 +276,7 @@ const SessionEvaluation = () => {
       doc.text(":", identityBoxX + 4 + labelColumnWidth, contentStartY + (i * rowHeight));
       doc.setFont("times", "normal");
       
-      const maxWidth = identityBoxWidth - labelColumnWidth - colonWidth - 8;
+      const maxWidth = identityBoxWidth - labelColumnWidth - colonWidth - 6;
       doc.text(item.value, identityBoxX + 4 + labelColumnWidth + colonWidth, contentStartY + (i * rowHeight), { maxWidth });
     });
 
@@ -286,70 +284,103 @@ const SessionEvaluation = () => {
     const contentEndY = boxStartY + boxHeight;
 
     // Course Section title
-    const sectionTitleY = contentEndY + 10;
+    const sectionTitleY = contentEndY + 12;
     
     doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
     doc.setFont("times", "bold");
-    doc.setFontSize(12);
-    doc.text(`MATAKULIAH: ${selectedCourse.name} (${selectedCourse.code})`, 11, sectionTitleY);
-    doc.line(11, sectionTitleY + 2, 11 + doc.getTextWidth(`MATAKULIAH: ${selectedCourse.name} (${selectedCourse.code})`), sectionTitleY + 2);
+    doc.setFontSize(11);
+    doc.text(`MATAKULIAH: ${selectedCourse.name} (${selectedCourse.code})`, 12, sectionTitleY);
+    doc.line(12, sectionTitleY + 1.5, 12 + doc.getTextWidth(`MATAKULIAH: ${selectedCourse.name} (${selectedCourse.code})`), sectionTitleY + 1.5);
 
     // Table
     autoTable(doc, {
-      startY: sectionTitleY + 11,
+      startY: sectionTitleY + 6,
       head: [['PERTEMUAN', 'KEHADIRAN', 'TUTON', 'TMK', 'NILAI SESI']],
-      body: sessions.map(num => [
-        `Pertemuan ${num}`,
-        !isBPro ? (getScoreFromList(evaluations, num, 'Kehadiran') || 0).toFixed(1) : '-',
-        !isBPro ? (getScoreFromList(evaluations, num, 'Tuton') || 0).toFixed(1) : '-',
-        (getScoreFromList(evaluations, num, 'TMK') || 0).toFixed(1),
-        calculateSessionAccumulation(num).toFixed(1)
-      ]),
+      body: sessions.map(num => {
+        const kehAvail = isKehadiranAvailable(num);
+        const tutAvail = isTutonAvailable(num);
+        const tmkAvail = isTMKAvailable(num);
+        const sessAccum = calculateSessionAccumulation(num);
+
+        return [
+          `Pertemuan ${num}`,
+          kehAvail ? (getScoreFromList(evaluations, num, 'Kehadiran') || 0).toFixed(1) : '',
+          tutAvail ? (getScoreFromList(evaluations, num, 'Tuton') || 0).toFixed(1) : '',
+          tmkAvail ? (getScoreFromList(evaluations, num, 'TMK') || 0).toFixed(1) : '',
+          (sessAccum > 0) ? sessAccum.toFixed(1) : ''
+        ];
+      }),
       headStyles: { 
         fillColor: PRIMARY_COLOR as any, 
         textColor: 255, 
         halign: 'center', 
         fontStyle: 'bold', 
         font: 'times', 
-        fontSize: 10,
-        cellPadding: 4
+        fontSize: 9,
+        cellPadding: 3
       },
       bodyStyles: { 
         textColor: TEXT_DARK as any, 
         font: 'times', 
-        fontSize: 10, 
+        fontSize: 9, 
         halign: 'center',
-        cellPadding: 4,
+        cellPadding: 3,
         lineWidth: 0.1,
         lineColor: [200, 200, 200]
+      },
+      didParseCell: (data: any) => {
+        if (data.section === 'body') {
+          const colIndex = data.column.index;
+          const sessionNum = data.row.index + 1; // 1..8
+
+          const kehAvail = isKehadiranAvailable(sessionNum);
+          const tutAvail = isTutonAvailable(sessionNum);
+          const tmkAvail = isTMKAvailable(sessionNum);
+
+          let isNA = false;
+          if (colIndex === 1 && !kehAvail) isNA = true;
+          if (colIndex === 2 && !tutAvail) isNA = true;
+          if (colIndex === 3 && !tmkAvail) isNA = true;
+          if (colIndex === 4 && (isBPro ? !tmkAvail : false)) isNA = true;
+
+          if (isNA) {
+            data.cell.styles.fillColor = [254, 240, 138]; // Yellow #FEF08A
+            data.cell.text = ['']; // Empty text, no 0.0 or dash (-)
+          }
+        }
       },
       alternateRowStyles: { fillColor: [255, 255, 255] },
       styles: { valign: 'middle' },
       columnStyles: {
-        0: { halign: 'left', cellWidth: 40 },
-        1: { halign: 'center', cellWidth: 30 },
-        2: { halign: 'center', cellWidth: 30 },
-        3: { halign: 'center', cellWidth: 30 },
+        0: { halign: 'left', cellWidth: 42 },
+        1: { halign: 'center', cellWidth: 36 },
+        2: { halign: 'center', cellWidth: 36 },
+        3: { halign: 'center', cellWidth: 36 },
+        4: { halign: 'center', cellWidth: 36 },
       },
-      margin: { left: 20, right: 20 }
+      margin: { left: 12, right: 12 }
     });
 
     // Accumulation Box
-    const finalY = (doc as any).lastAutoTable.finalY + 12;
+    const finalY = (doc as any).lastAutoTable.finalY;
+    const accumY = finalY + 6;
     doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.setLineWidth(0.7);
-    doc.rect(13, finalY, 184, 18);
+    doc.setLineWidth(0.6);
+    doc.setFillColor(248, 250, 252);
+    doc.rect(12, accumY, 186, 14, 'DF');
     
     doc.setFont("times", "bold");
-    doc.setFontSize(13);
+    doc.setFontSize(11);
     doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-    doc.text(`AKUMULASI NILAI AKHIR MATAKULIAH: ${grandTotal.toFixed(1)}`, 105, finalY + 11, { align: "center" });
+    doc.text(`AKUMULASI NILAI AKHIR MATAKULIAH: ${grandTotal.toFixed(1)}`, 105, accumY + 9, { align: "center" });
 
     // Dynamic Box for Table & Accumulation
-    const boxBottomY = finalY + 18 + 5;
+    const outerBoxY = sectionTitleY - 6;
+    const outerBoxBottom = accumY + 14 + 5;
+    const outerBoxHeight = outerBoxBottom - outerBoxY;
     doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
     doc.setLineWidth(0.5);
-    doc.rect(7, sectionTitleY - 8, 196, boxBottomY - (sectionTitleY - 8), 'S');
+    doc.rect(7, outerBoxY, 196, outerBoxHeight, 'S');
 
     // Footer
     doc.setFontSize(8);
@@ -358,7 +389,7 @@ const SessionEvaluation = () => {
     const now = new Date();
     const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    doc.text(`Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
+    doc.text(`Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`, 105, 282, { align: "center" });
 
     doc.save(`Laporan_Evaluasi_${selectedCourse.code}_${profile?.displayName?.replace(/\s+/g, '_')}.pdf`);
   };
@@ -368,13 +399,14 @@ const SessionEvaluation = () => {
     
     setSubmitting(true);
     try {
+      const numScore = formData.score === '' ? 0 : (Number(formData.score) || 0);
       const existing = evaluations.find(e => e.session === formData.session && e.type === formData.type);
       if (existing) {
-        await updateEvaluation(userId, selectedCourse.id, existing.id, { score: formData.score });
+        await updateEvaluation(userId, selectedCourse.id, existing.id, { score: numScore });
       } else {
-        await addEvaluation(userId, selectedCourse.id, formData);
+        await addEvaluation(userId, selectedCourse.id, { ...formData, score: numScore });
       }
-      setFormData({ ...formData, score: 0 });
+      setFormData({ ...formData, score: '' });
     } catch (e) {
       console.error(e);
     } finally {
@@ -386,13 +418,14 @@ const SessionEvaluation = () => {
     if (!userId || !selectedCourse || !editingCell) return;
     setSubmitting(true);
     try {
+      const numScore = editValue === '' ? 0 : (Number(editValue) || 0);
       if (editingCell.id) {
-        await updateEvaluation(userId, selectedCourse.id, editingCell.id, { score: editValue });
+        await updateEvaluation(userId, selectedCourse.id, editingCell.id, { score: numScore });
       } else {
         await addEvaluation(userId, selectedCourse.id, {
           session: editingCell.session,
           type: editingCell.type,
-          score: editValue
+          score: numScore
         });
       }
     } catch (e) {
@@ -532,11 +565,17 @@ const SessionEvaluation = () => {
                 <FieldGroup label="Nilai (0-100)">
                    <input 
                      type="number" 
-                     value={formData.score || ''}
+                     value={formData.score}
+                     placeholder="0"
+                     onFocus={(e) => e.target.select()}
                      onChange={(e) => {
                        const val = e.target.value;
-                       const parsed = parseInt(val, 10);
-                       setFormData({...formData, score: isNaN(parsed) ? 0 : Math.min(100, Math.max(0, parsed))});
+                       if (val === '') {
+                         setFormData({...formData, score: ''});
+                       } else {
+                         const parsed = parseInt(val, 10);
+                         setFormData({...formData, score: isNaN(parsed) ? '' : Math.min(100, Math.max(0, parsed))});
+                       }
                      }}
                      className="studelle-input bg-studelle-cream border-studelle-emerald/5 font-mono"
                    />
@@ -595,7 +634,7 @@ const SessionEvaluation = () => {
                                    type="Kehadiran"
                                    scoreObj={keh}
                                    available={availableKeh}
-                                   onEdit={() => { setEditingCell({ id: keh.id, session: num, type: 'Kehadiran' }); setEditValue(keh.score || 0); }}
+                                   onEdit={() => { setEditingCell({ id: keh.id, session: num, type: 'Kehadiran' }); setEditValue(keh.score !== null && keh.score !== undefined && keh.score !== 0 ? keh.score : ''); }}
                                    isEditing={editingCell?.session === num && editingCell?.type === 'Kehadiran'}
                                    editValue={editValue}
                                    onEditValueChange={setEditValue}
@@ -610,7 +649,7 @@ const SessionEvaluation = () => {
                                    type="Tuton"
                                    scoreObj={tut}
                                    available={availableTut}
-                                   onEdit={() => { setEditingCell({ id: tut.id, session: num, type: 'Tuton' }); setEditValue(tut.score || 0); }}
+                                   onEdit={() => { setEditingCell({ id: tut.id, session: num, type: 'Tuton' }); setEditValue(tut.score !== null && tut.score !== undefined && tut.score !== 0 ? tut.score : ''); }}
                                    isEditing={editingCell?.session === num && editingCell?.type === 'Tuton'}
                                    editValue={editValue}
                                    onEditValueChange={setEditValue}
@@ -624,7 +663,7 @@ const SessionEvaluation = () => {
                                  type="TMK"
                                  scoreObj={tmk}
                                  available={availableTMK}
-                                 onEdit={() => { setEditingCell({ id: tmk.id, session: num, type: 'TMK' }); setEditValue(tmk.score || 0); }}
+                                 onEdit={() => { setEditingCell({ id: tmk.id, session: num, type: 'TMK' }); setEditValue(tmk.score !== null && tmk.score !== undefined && tmk.score !== 0 ? tmk.score : ''); }}
                                  isEditing={editingCell?.session === num && editingCell?.type === 'TMK'}
                                  editValue={editValue}
                                  onEditValueChange={setEditValue}
@@ -632,12 +671,15 @@ const SessionEvaluation = () => {
                                  onCancel={() => setEditingCell(null)}
                                />
 
-                               <td className="px-10 py-8 text-center bg-studelle-gold/5 border-l border-studelle-emerald/5">
+                               <td className={cn(
+                                  "px-10 py-8 text-center border-l border-studelle-emerald/5",
+                                  (isBPro && !availableTMK) ? "bg-yellow-200/90 dark:bg-yellow-300/80" : "bg-studelle-gold/5"
+                               )}>
                                   <span className={cn(
                                     "text-lg font-mono font-bold",
                                     sessAccum > 0 ? "text-studelle-accent" : "text-studelle-emerald/20"
                                   )}>
-                                    {sessAccum > 0 ? sessAccum.toFixed(1) : '-'}
+                                    {(isBPro && !availableTMK) ? '' : (sessAccum > 0 ? sessAccum.toFixed(1) : '-')}
                                   </span>
                                </td>
 
@@ -701,13 +743,33 @@ const SessionEvaluation = () => {
 
 const ScoreCell = ({ available, scoreObj, onEdit, isEditing, editValue, onEditValueChange, onSave, onCancel }: any) => {
   if (!available) {
-    return <td className="px-10 py-8 text-center border-l border-studelle-emerald/5"><span className="text-[10px] font-black tracking-widest text-studelle-emerald/10">N/A</span></td>;
+    return <td className="px-10 py-8 text-center border-l border-studelle-emerald/5 bg-yellow-200/90 dark:bg-yellow-300/80"></td>;
   }
   if (isEditing) {
     return (
       <td className="px-10 py-8 text-center border-l border-studelle-emerald/5">
          <div className="flex items-center justify-center gap-2">
-            <input type="number" value={editValue} onChange={(e) => onEditValueChange(parseInt(e.target.value) || 0)} className="w-16 h-8 studelle-input text-center p-0 text-xs font-mono" autoFocus />
+            <input 
+              type="number" 
+              value={editValue} 
+              placeholder="0"
+              onFocus={(e) => e.target.select()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') onSave();
+                if (e.key === 'Escape') onCancel();
+              }}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === '') {
+                  onEditValueChange('');
+                } else {
+                  const parsed = parseInt(val, 10);
+                  onEditValueChange(isNaN(parsed) ? '' : Math.min(100, Math.max(0, parsed)));
+                }
+              }} 
+              className="w-16 h-8 studelle-input text-center p-0 text-xs font-mono" 
+              autoFocus 
+            />
             <button onClick={onSave} className="text-green-500 hover:scale-110"><Check size={16} /></button>
             <button onClick={onCancel} className="text-red-500 hover:scale-110"><X size={16} /></button>
          </div>

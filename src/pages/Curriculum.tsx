@@ -101,7 +101,7 @@ const Curriculum = () => {
       { label: "FAKULTAS", value: (profile?.faculty || 'Fakultas Belum Set') },
       { label: "PROGRAM STUDI", value: (profile?.programStudy || 'Prodi Belum Set') },
       { label: "SEMESTER AKTIF", value: String(activeSem) },
-      { label: "UPBJJ-UT DAERAH", value: "Makassar" },
+      { label: "UPBJJ-UT DAERAH", value: "MAKASSAR" },
     ];
 
     const boxStartY = 60;
@@ -195,11 +195,11 @@ const Curriculum = () => {
         valign: 'middle'
       },
       columnStyles: {
-        0: { halign: 'center', cellWidth: 15 },
-        1: { halign: 'center', cellWidth: 25 },
+        0: { halign: 'center', cellWidth: 20 },
+        1: { halign: 'center', cellWidth: 30 },
         2: { halign: 'left' },
-        3: { halign: 'center', cellWidth: 10 },
-        4: { halign: 'left', cellWidth: 45 },
+        3: { halign: 'center', cellWidth: 15 },
+        4: { halign: 'left', cellWidth: 50 },
       },
       margin: { left: 20, right: 20 }
     });

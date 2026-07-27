@@ -63,8 +63,8 @@ const Dashboard = () => {
       const tmkSum = tmkSessions.reduce((sum, s) => sum + getScoreFromList(evalsList, s, 'TMK'), 0);
       return tmkSum / 3;
     } else {
-      const kehSessions = (sem >= 1 && sem <= 3) ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 4, 6, 8];
-      const tutSessions = (sem >= 1 && sem <= 3) ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 4, 6, 8];
+      const kehSessions = [1, 2, 3, 4, 5, 6, 7, 8];
+      const tutSessions = [1, 2, 3, 4, 5, 6, 7, 8];
       const tmkSessions = [3, 5, 7];
 
       const kehSum = kehSessions.reduce((sum, s) => sum + getScoreFromList(evalsList, s, 'Kehadiran'), 0);

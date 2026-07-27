@@ -193,14 +193,14 @@ const SessionEvaluation = () => {
     doc.rect(0, 0, 210, 40, 'F');
 
     // Header Text
-    doc.setTextColor(255, 255, 255);
+    doc.setTextColor(255, 209, 0);
     doc.setFont("times", "bold");
-    doc.setFontSize(36);
-    doc.text("STUDELLE ACADEMIC", 105, 20, { align: "center" });
+    doc.setFontSize(22);
+    doc.text("INDONESIA OPEN UNIVERSITY", 105, 20, { align: "center" });
 
-    doc.setFont("times", "normal");
-    doc.setFontSize(10);
-    doc.text("LAPORAN CAPAIAN NILAI PER MATA KULIAH", 105, 27, { align: "center" });
+    doc.setFont("times", "bold");
+    doc.setFontSize(8);
+    doc.text("Personal Information System Academic (SIA) - Transferred from MyUT Website", 105, 30, { align: "center" });
 
     // Identity Section title
     const idTitle = "IDENTITAS MAHASISWA";
@@ -213,11 +213,12 @@ const SessionEvaluation = () => {
       { label: "FAKULTAS", value: (profile?.faculty || 'Fakultas Belum Set') },
       { label: "PROGRAM STUDI", value: (profile?.programStudy || 'Prodi Belum Set') },
       { label: "SEMESTER AKTIF", value: String(activeSem) },
+      { label: "UPBJJ-UT DAERAH", value: "MAKASSAR" },
     ];
 
     const boxStartY = titleY + 5;
     const boxHeight = 55;
-    const rowHeight = 7.5;
+    const rowHeight = 7.0;
     const verticalPadding = (boxHeight - ((identityLabels.length - 1) * rowHeight)) / 2;
     const contentStartY = boxStartY + verticalPadding;
 
@@ -357,7 +358,7 @@ const SessionEvaluation = () => {
     const now = new Date();
     const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    doc.text(`Dokumen ini dicetak secara otomatis melalui Studelle System pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
+    doc.text(`Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
 
     doc.save(`Laporan_Evaluasi_${selectedCourse.code}_${profile?.displayName?.replace(/\s+/g, '_')}.pdf`);
   };
@@ -409,7 +410,7 @@ const SessionEvaluation = () => {
 
   return (
     <div className="space-y-12 pb-20 pt-6">
-      <PageHeader title="Evaluasi Sesi Akademik" />
+      <PageHeader title="Evaluasi Tuton" />
 
       {/* Main Tabs Navigation */}
       <div className="bg-studelle-emerald p-2 rounded-[2rem] border border-white/5 overflow-x-auto no-scrollbar shadow-2xl">
@@ -691,7 +692,7 @@ const SessionEvaluation = () => {
 
       <footer className="pt-12 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20 uppercase">
-          Studelle Royale Sanctuary — Precision Academic Monitoring © 2026
+          MyUT Website — Personal Information Academic System (SIA) © 2026
         </p>
       </footer>
     </div>

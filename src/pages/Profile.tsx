@@ -286,7 +286,7 @@ const Profile = () => {
 
       <footer className="pt-12 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20">
-          Studelle Royale Sanctuary © 2026 — Semua rincian profil telah dienkripsi secara aman
+          MyUT Website — Personal Information Academic System (SIA) © 2026
         </p>
       </footer>
     </div>

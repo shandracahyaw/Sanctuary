@@ -39,37 +39,49 @@ const Downloads = () => {
       // Helper to get image as data URL
       const getImageData = (url: string): Promise<string> => {
         return new Promise((resolve) => {
+          if (!url) return resolve('');
+          const timer = setTimeout(() => resolve(''), 2000);
           const img = new Image();
-          img.crossOrigin = 'Anonymous';
+          if (!url.startsWith('data:')) {
+            img.crossOrigin = 'Anonymous';
+          }
           img.onload = () => {
-            const canvas = document.createElement('canvas');
-            canvas.width = img.width;
-            canvas.height = img.height;
-            const ctx = canvas.getContext('2d');
-            ctx?.drawImage(img, 0, 0);
-            resolve(canvas.toDataURL('image/png'));
+            clearTimeout(timer);
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = img.width || 100;
+              canvas.height = img.height || 100;
+              const ctx = canvas.getContext('2d');
+              ctx?.drawImage(img, 0, 0);
+              resolve(canvas.toDataURL('image/png'));
+            } catch (e) {
+              resolve('');
+            }
           };
-          img.onerror = () => resolve(''); // Fallback to empty if error
+          img.onerror = () => {
+            clearTimeout(timer);
+            resolve('');
+          };
           img.src = url;
         });
       };
 
-      const photoData = await getImageData(profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'U')}&background=064e3b&color=fff`);
+      const photoData = await getImageData(profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'U')}&background=0055a5&color=fff`);
       
       // Helper: Draw Header
-      const drawHeader = (subtitle: string) => {
-        // Red Header Bar
+      const drawHeader = (_subtitle?: string) => {
+        // Emerald Header Bar
         doc.setFillColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
         doc.rect(0, 0, 210, 40, 'F'); 
         
-        doc.setTextColor(255, 255, 255);
+        doc.setTextColor(255, 209, 0);
         doc.setFont("times", "bold");
-        doc.setFontSize(36);
-        doc.text("STUDELLE ACADEMIC", 105, 20, { align: "center" });
+        doc.setFontSize(22);
+        doc.text("INDONESIA OPEN UNIVERSITY", 105, 20, { align: "center" });
         
-        doc.setFont("times", "normal");
-        doc.setFontSize(10);
-        doc.text(subtitle.toUpperCase(), 105, 27, { align: "center" });
+        doc.setFont("times", "bold");
+        doc.setFontSize(8);
+        doc.text("Personal Information System Academic (SIA) - Transferred from MyUT Website", 105, 30, { align: "center" });
       };
 
       // Helper: Draw Academic Identity
@@ -77,20 +89,19 @@ const Downloads = () => {
         const titleText = "IDENTITAS MAHASISWA";
         const titleY = 58; 
 
+        const activeSemVal = activeSemester || profile?.semester || 1;
         const labels = [
           { label: "NAMA LENGKAP", value: (profile?.displayName || '-').toUpperCase() },
           { label: "NIM / ID SISWA", value: profile?.nim || '-' },
           { label: "FAKULTAS", value: profile?.faculty || 'Fakultas Belum Set' },
           { label: "PROGRAM STUDI", value: profile?.programStudy || 'Prodi Belum Set' },
+          { label: "SEMESTER AKTIF", value: String(activeSemVal) },
+          { label: "UPBJJ-UT DAERAH", value: "MAKASSAR" },
         ];
-        
-        if (activeSemester) {
-          labels.push({ label: "SEMESTER AKTIF", value: String(activeSemester) });
-        }
 
         const boxStartY = titleY + 5;
         const boxHeight = 55;
-        const rowHeight = 7.5;
+        const rowHeight = 7.0;
         const verticalPadding = (boxHeight - ((labels.length - 1) * rowHeight)) / 2;
         const contentStartY = boxStartY + verticalPadding;
 
@@ -234,7 +245,7 @@ const Downloads = () => {
           doc.setFont("times", "normal");
           const dateStr = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
           const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-          doc.text(`Dokumen ini dicetak secara otomatis melalui Studelle System pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
+          doc.text(`Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
         }
       };
 
@@ -490,7 +501,25 @@ const Downloads = () => {
             6: { halign: 'center', cellWidth: 18 }, // MUTU
             7: { halign: 'center', cellWidth: 15 }, // KET
           },
-          margin: { left: 10, right: 10 }
+          margin: { left: 10, right: 10 },
+          didDrawCell: (data: any) => {
+            if (data.section === 'body' && data.column.index === 0) {
+              const rowIndex = data.row.index;
+              const currentSem = allGrades[rowIndex]?.semester;
+              const nextSem = allGrades[rowIndex + 1]?.semester;
+              
+              // Draw a bold divider line between semester blocks
+              if (nextSem !== undefined && nextSem !== currentSem) {
+                const startX = data.settings.margin.left;
+                const endX = doc.internal.pageSize.width - data.settings.margin.right;
+                const y = data.row.y + data.row.height;
+                
+                doc.setDrawColor(6, 78, 59); // Dark Emerald primary color
+                doc.setLineWidth(1.0); // Thickened border line for semester distinction
+                doc.line(startX, y, endX, y);
+              }
+            }
+          }
         });
 
         const finalY = (doc as any).lastAutoTable?.finalY || 105;
@@ -678,7 +707,7 @@ const Downloads = () => {
       }
 
       addFooterAndFrame(doc);
-      doc.save(`Studelle_${title.replace(/\s+/g, '_')}_${(profile?.displayName || 'Mahasiswa').replace(/\s+/g, '_')}.pdf`);
+      doc.save(`MyUT_${title.replace(/\s+/g, '_')}_${(profile?.displayName || 'Mahasiswa').replace(/\s+/g, '_')}.pdf`);
     } catch (err) {
       console.error('Download failed:', err);
     } finally {
@@ -693,7 +722,7 @@ const Downloads = () => {
       <div className="studelle-card p-20 text-center space-y-6 relative overflow-hidden bg-studelle-emerald text-white border-none shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
          <div className="relative z-10">
             <h2 className="text-5xl md:text-6xl font-serif font-bold tracking-tight leading-none">Arsip Digital Terpadu</h2>
-            <p className="text-sm font-medium tracking-[0.2em] text-white/40 mt-6 max-w-2xl mx-auto">Sistem Generasi Dokumen Resmi Royale Studelle dengan Enkripsi Digital</p>
+            <p className="text-sm font-medium tracking-[0.2em] text-white/40 mt-6 max-w-2xl mx-auto">Sistem Generasi Dokumen Resmi MyUT Website dengan Enkripsi Digital</p>
          </div>
          <div className="absolute top-0 left-0 w-full h-full opacity-5 pointer-events-none">
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[1000px] border-[150px] border-white rounded-full" />
@@ -746,14 +775,14 @@ const Downloads = () => {
          <div className="space-y-2 text-center md:text-left">
             <h4 className="text-2xl font-serif font-bold text-studelle-emerald leading-none">Keamanan Dokumen Digital</h4>
             <p className="text-base font-serif text-studelle-emerald/50 max-w-3xl leading-relaxed">
-              Seluruh berkas yang dihasilkan otomatis oleh sistem Royale Studelle tersemat tanda tangan digital (e-Sign) terverifikasi untuk menjamin otentisitas dokumen akademik anda.
+              Seluruh berkas yang dihasilkan otomatis oleh sistem MyUT Website tersemat tanda tangan digital (e-Sign) terverifikasi untuk menjamin otentisitas dokumen akademik anda.
             </p>
          </div>
       </div>
 
       <footer className="pt-12 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20">
-          Studelle Royale Sanctuary © 2026 — Dokumen akademik anda dilindungi secara kriptografis
+          MyUT Website — Personal Information Academic System (SIA) © 2026
         </p>
       </footer>
     </div>

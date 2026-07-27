@@ -118,62 +118,83 @@ const Transcript = () => {
     return "KURANG";
   };
 
+  const [downloadingPDF, setDownloadingPDF] = useState(false);
+
   const handleDownloadPDF = async () => {
-    const doc = new jsPDF();
-    const PRIMARY_COLOR = [0, 35, 71]; // #002347 Dark Navy
-    const TEXT_DARK = [20, 20, 20];
+    setDownloadingPDF(true);
+    try {
+      const doc = new jsPDF();
+      const PRIMARY_COLOR = [0, 35, 71]; // #002347 Dark Navy
+      const TEXT_DARK = [20, 20, 20];
 
-    // Helper to get image as data URL
-    const getImageData = (url: string): Promise<string> => {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.crossOrigin = 'Anonymous';
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0);
-          resolve(canvas.toDataURL('image/png'));
-        };
-        img.onerror = () => resolve(''); // Fallback to empty if error
-        img.src = url;
-      });
-    };
+      // Helper to get image as data URL
+      const getImageData = (url: string): Promise<string> => {
+        return new Promise((resolve) => {
+          if (!url) return resolve('');
+          const timer = setTimeout(() => resolve(''), 2000);
+          const img = new Image();
+          if (!url.startsWith('data:')) {
+            img.crossOrigin = 'Anonymous';
+          }
+          img.onload = () => {
+            clearTimeout(timer);
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = img.width || 100;
+              canvas.height = img.height || 100;
+              const ctx = canvas.getContext('2d');
+              ctx?.drawImage(img, 0, 0);
+              resolve(canvas.toDataURL('image/png'));
+            } catch (e) {
+              resolve('');
+            }
+          };
+          img.onerror = () => {
+            clearTimeout(timer);
+            resolve('');
+          };
+          img.src = url;
+        });
+      };
 
-    const photoData = await getImageData(profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'U')}&background=064e3b&color=fff`);
+      const photoData = await getImageData(profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'U')}&background=0055a5&color=fff`);
 
-    // Header Background
-    doc.setFillColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.rect(0, 0, 210, 40, 'F'); 
+      // Header Background
+      doc.setFillColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
+      doc.rect(0, 0, 210, 40, 'F'); 
 
-    // Header Text
-    doc.setTextColor(255, 255, 255);
-    doc.setFont("times", "bold");
-    doc.setFontSize(36);
-    doc.text("STUDELLE ACADEMIC", 105, 20, { align: "center" });
+      // Header Text
+      doc.setTextColor(255, 209, 0);
+      doc.setFont("times", "bold");
+      doc.setFontSize(22);
+      doc.text("INDONESIA OPEN UNIVERSITY", 105, 20, { align: "center" });
 
-    doc.setFont("times", "normal");
-    doc.setFontSize(10);
-    doc.text("TRANSKRIP NILAI AKADEMIK KUMULATIF", 105, 27, { align: "center" });
+      doc.setFont("times", "bold");
+      doc.setFontSize(8);
+      doc.text("Personal Information System Academic (SIA) - Transferred from MyUT Website", 105, 30, { align: "center" });
 
-    // Identity Section title
-    const idTitle = "IDENTITAS MAHASISWA";
-    const titleY = 58; 
+      // Identity Section title
+      const idTitle = "IDENTITAS MAHASISWA";
+      const titleY = 58; 
 
-    // Identity Content
-    const identityLabels = [
-      { label: "NAMA LENGKAP", value: (profile?.displayName || '-').toUpperCase() },
-      { label: "NIM / ID SISWA", value: (profile?.nim || '-') },
-      { label: "FAKULTAS", value: (profile?.faculty || 'Fakultas Belum Set') },
-      { label: "PROGRAM STUDI", value: (profile?.programStudy || 'Prodi Belum Set') },
-    ];
+      const fullGradesForPDF = getFullGrades();
 
-    const boxStartY = titleY + 5;
-    const boxHeight = 48; // Slightly shorter as it has only 4 labels
-    const rowHeight = 7.5;
-    const verticalPadding = (boxHeight - ((identityLabels.length - 1) * rowHeight)) / 2;
-    const contentStartY = boxStartY + verticalPadding;
+      // Identity Content
+      const activeSem = profile?.semester || (fullGradesForPDF.length > 0 ? Math.max(...fullGradesForPDF.map(g => Number(g.semester) || 1)) : 1);
+      const identityLabels = [
+        { label: "NAMA LENGKAP", value: (profile?.displayName || '-').toUpperCase() },
+        { label: "NIM / ID SISWA", value: (profile?.nim || '-') },
+        { label: "FAKULTAS", value: (profile?.faculty || 'Fakultas Belum Set') },
+        { label: "PROGRAM STUDI", value: (profile?.programStudy || 'Prodi Belum Set') },
+        { label: "SEMESTER AKTIF", value: String(activeSem) },
+        { label: "UPBJJ-UT DAERAH", value: "MAKASSAR" },
+      ];
+
+      const boxStartY = titleY + 5;
+      const boxHeight = 55;
+      const rowHeight = 7.0;
+      const verticalPadding = (boxHeight - ((identityLabels.length - 1) * rowHeight)) / 2;
+      const contentStartY = boxStartY + verticalPadding;
     
     // Dimensions
     const photoBoxWidth = 45;
@@ -247,22 +268,25 @@ const Transcript = () => {
     doc.text("INFORMASI NILAI TRANSKRIP", 11, tableTitleY);
     doc.line(11, tableTitleY + 2, 11 + doc.getTextWidth("INFORMASI NILAI TRANSKRIP"), tableTitleY + 2); 
     
-    const fullGradesForPDF = getFullGrades();
-    
     // Table
     autoTable(doc, {
       startY: tableTitleY + 10, // Gap ~9mm (1.5 lines)
       head: [['SMT', 'KODE MK', 'NAMA MATAKULIAH', 'SKS', 'NILAI', 'BOBOT', 'MUTU', 'KET']],
-      body: fullGradesForPDF.map((g) => [
-        `Smt ${g.semester || '-'}`,
-        (g.courseCode || g.code || '-').toUpperCase(),
-        (g.courseName || g.name || '-'),
-        String(g.sks || 0),
-        g.letterGrade || '-',
-        (g.point || 0).toFixed(2),
-        (g.totalPoint || 0).toFixed(2),
-        (g.letterGrade === 'E' || g.point === 0) ? 'TL' : 'LL'
-      ]),
+      body: fullGradesForPDF.map((g) => {
+        const sksVal = Number(g.sks) || 0;
+        const pointVal = Number(g.point) || 0;
+        const totalPointVal = Number(g.totalPoint) || (sksVal * pointVal);
+        return [
+          `Smt ${g.semester || '-'}`,
+          (g.courseCode || g.code || '-').toUpperCase(),
+          (g.courseName || g.name || '-'),
+          String(sksVal),
+          g.letterGrade || '-',
+          pointVal.toFixed(2),
+          totalPointVal.toFixed(2),
+          (g.letterGrade === 'E' || pointVal === 0) ? 'TL' : 'LL'
+        ];
+      }),
       headStyles: { 
         fillColor: PRIMARY_COLOR as any, 
         textColor: 255, 
@@ -296,12 +320,17 @@ const Transcript = () => {
         6: { halign: 'center', cellWidth: 18 }, // MUTU
         7: { halign: 'center', cellWidth: 15 }, // KET
       },
-      margin: { left: 10, right: 10 }
+      margin: { left: 10, right: 10 },
     });
 
     const finalY = (doc as any).lastAutoTable?.finalY || 105;
-    const tPoints = fullGradesForPDF.reduce((sum, g) => sum + (g.totalPoint || 0), 0);
-    const tSks = fullGradesForPDF.reduce((sum, g) => sum + (g.sks || 0), 0);
+    const tPoints = fullGradesForPDF.reduce((sum, g) => {
+      const sksVal = Number(g.sks) || 0;
+      const pointVal = Number(g.point) || 0;
+      const tp = Number(g.totalPoint) || (sksVal * pointVal);
+      return sum + tp;
+    }, 0);
+    const tSks = fullGradesForPDF.reduce((sum, g) => sum + (Number(g.sks) || 0), 0);
     const tIpk = tSks > 0 ? tPoints / tSks : 0;
     const tableStartPage = 1;
 
@@ -392,9 +421,14 @@ const Transcript = () => {
     const now = new Date();
     const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    doc.text(`Dokumen ini dicetak secara otomatis melalui Studelle System pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
+    doc.text(`Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
 
     doc.save(`Transkrip_${(profile?.displayName || 'Mahasiswa').replace(/\s+/g, '_')}.pdf`);
+    } catch (err) {
+      console.error("Gagal mencetak transkrip:", err);
+    } finally {
+      setDownloadingPDF(false);
+    }
   };
 
   return (
@@ -468,7 +502,20 @@ const Transcript = () => {
                   <p className="text-sm font-medium tracking-wide text-studelle-emerald/40 mt-1.5">Dokumen Resmi Terverifikasi Sistem</p>
                </div>
             </div>
-            <button onClick={handleDownloadPDF} className="studelle-button py-3 px-10 text-[10px]">Cetak Transkrip</button>
+            <button 
+              onClick={handleDownloadPDF} 
+              disabled={downloadingPDF} 
+              className="studelle-button py-3 px-10 text-[10px] flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+            >
+              {downloadingPDF ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" />
+                  Memproses...
+                </>
+              ) : (
+                "Cetak Transkrip"
+              )}
+            </button>
          </div>
 
          <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-studelle-emerald/10">
@@ -617,7 +664,7 @@ const Transcript = () => {
 
       <footer className="pt-12 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20">
-          Studelle Royale Sanctuary © 2026 — Semua rincian transkrip divalidasi oleh otoritas akademik
+          MyUT Website — Personal Information Academic System (SIA) © 2026
         </p>
       </footer>
     </div>

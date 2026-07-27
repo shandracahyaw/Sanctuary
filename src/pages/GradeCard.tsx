@@ -165,44 +165,60 @@ const GradeCard = () => {
   const totalSKSActive = activeGrades.reduce((sum, g) => sum + g.sks, 0);
   const totalMutuActive = activeGrades.reduce((sum, g) => sum + g.totalPoint, 0);
 
+  const [downloadingPDF, setDownloadingPDF] = useState(false);
+
   const handleDownloadPDF = async () => {
-    const doc = new jsPDF();
-    const PRIMARY_COLOR = [0, 35, 71]; // #002347 Dark Navy
-    const TEXT_DARK = [20, 20, 20];
+    setDownloadingPDF(true);
+    try {
+      const doc = new jsPDF();
+      const PRIMARY_COLOR = [0, 35, 71]; // #002347 Dark Navy
+      const TEXT_DARK = [20, 20, 20];
 
-    // Helper to get image as data URL
-    const getImageData = (url: string): Promise<string> => {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.crossOrigin = 'Anonymous';
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0);
-          resolve(canvas.toDataURL('image/png'));
-        };
-        img.onerror = () => resolve(''); // Fallback to empty if error
-        img.src = url;
-      });
-    };
+      // Helper to get image as data URL
+      const getImageData = (url: string): Promise<string> => {
+        return new Promise((resolve) => {
+          if (!url) return resolve('');
+          const timer = setTimeout(() => resolve(''), 2000);
+          const img = new Image();
+          if (!url.startsWith('data:')) {
+            img.crossOrigin = 'Anonymous';
+          }
+          img.onload = () => {
+            clearTimeout(timer);
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = img.width || 100;
+              canvas.height = img.height || 100;
+              const ctx = canvas.getContext('2d');
+              ctx?.drawImage(img, 0, 0);
+              resolve(canvas.toDataURL('image/png'));
+            } catch (e) {
+              resolve('');
+            }
+          };
+          img.onerror = () => {
+            clearTimeout(timer);
+            resolve('');
+          };
+          img.src = url;
+        });
+      };
 
-    const photoData = await getImageData(profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'U')}&background=064e3b&color=fff`);
+      const photoData = await getImageData(profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'U')}&background=0055a5&color=fff`);
 
     // Header Background
     doc.setFillColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
     doc.rect(0, 0, 210, 40, 'F'); 
 
     // Header Text
-    doc.setTextColor(255, 255, 255);
+    doc.setTextColor(255, 209, 0);
     doc.setFont("times", "bold");
-    doc.setFontSize(36);
-    doc.text("STUDELLE ACADEMIC", 105, 20, { align: "center" });
+    doc.setFontSize(22);
+    doc.text("INDONESIA OPEN UNIVERSITY", 105, 20, { align: "center" });
 
-    doc.setFont("times", "normal");
-    doc.setFontSize(10);
-    doc.text("KARTU HASIL STUDI (KHS) SEMESTER", 105, 27, { align: "center" });
+    doc.setFont("times", "bold");
+    doc.setFontSize(8);
+    doc.text("Personal Information System Academic (SIA) - Transferred from MyUT Website", 105, 30, { align: "center" });
 
     // Identity Section title
     const idTitle = "IDENTITAS MAHASISWA";
@@ -215,11 +231,12 @@ const GradeCard = () => {
       { label: "FAKULTAS", value: (profile?.faculty || 'Fakultas Belum Set') },
       { label: "PROGRAM STUDI", value: (profile?.programStudy || 'Prodi Belum Set') },
       { label: "SEMESTER AKTIF", value: String(activeSem) },
+      { label: "UPBJJ-UT DAERAH", value: "MAKASSAR" },
     ];
 
     const boxStartY = titleY + 5;
     const boxHeight = 55;
-    const rowHeight = 7.5;
+    const rowHeight = 7.0;
     const verticalPadding = (boxHeight - ((labels.length - 1) * rowHeight)) / 2;
     const contentStartY = boxStartY + verticalPadding;
 
@@ -438,9 +455,14 @@ const GradeCard = () => {
     const now = new Date();
     const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    doc.text(`Dokumen ini dicetak secara otomatis melalui Studelle System pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
+    doc.text(`Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
 
     doc.save(`KHS_Smt_${activeSem}_${(profile?.displayName || 'Mahasiswa').replace(/\s+/g, '_')}.pdf`);
+    } catch (err) {
+      console.error("Gagal mencetak KHS:", err);
+    } finally {
+      setDownloadingPDF(false);
+    }
   };
 
   return (
@@ -618,7 +640,7 @@ const GradeCard = () => {
                  <div className="bg-studelle-emerald text-white px-8 py-3 rounded-2xl text-[10px] font-bold tracking-widest shadow-xl flex items-center gap-4">
                     <span>{totalSKSActive} SKS Terproses</span>
                     <div className="w-px h-4 bg-white/20" />
-                    <button onClick={handleDownloadPDF} className="hover:text-studelle-gold transition-colors uppercase">Cetak</button>
+                    <button onClick={handleDownloadPDF} disabled={downloadingPDF} className="hover:text-studelle-gold transition-colors uppercase disabled:opacity-50 flex items-center gap-1 cursor-pointer">{downloadingPDF ? <Loader2 size={12} className="animate-spin" /> : null}{downloadingPDF ? 'Memproses...' : 'Cetak'}</button>
                  </div>
               </div>
 
@@ -709,7 +731,7 @@ const GradeCard = () => {
 
       <footer className="pt-12 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20">
-          Studelle Royale Sanctuary © 2026 — Semua data KHS telah divalidasi sistem
+          MyUT Website — Personal Information Academic System (SIA) © 2026
         </p>
       </footer>
     </div>

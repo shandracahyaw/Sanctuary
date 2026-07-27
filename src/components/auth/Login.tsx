@@ -57,11 +57,11 @@ export const Login = () => {
                  <GraduationCap size={56} className="fill-white/10" strokeWidth={1.5} />
               </div>
               <div className="space-y-4 flex flex-col items-center">
-                <h1 className="text-6xl md:text-7xl font-serif font-black uppercase tracking-tighter leading-none italic select-none">
-                  Studelle
+                <h1 className="text-6xl md:text-7xl font-serif font-black uppercase tracking-tighter leading-none italic select-none text-studelle-gold">
+                  MyUT
                 </h1>
-                <p className="text-[11px] font-bold tracking-[0.3em] text-white/50 uppercase leading-relaxed max-w-[360px] text-center mx-auto">
-                  Student Development Learning<br />Evaluation Environment
+                <p className="text-[11px] font-bold tracking-[0.25em] text-studelle-gold/80 uppercase leading-relaxed max-w-[360px] text-center mx-auto">
+                  Personal Information Academic System (SIA)
                 </p>
               </div>
             </motion.div>

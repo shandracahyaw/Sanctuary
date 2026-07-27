@@ -73,14 +73,14 @@ const Curriculum = () => {
     doc.rect(0, 0, 210, 40, 'F');
 
     // Header Text
-    doc.setTextColor(255, 255, 255);
+    doc.setTextColor(255, 209, 0);
     doc.setFont("times", "bold");
-    doc.setFontSize(42);
-    doc.text("STUDELLE ACADEMIC", 105, 22, { align: "center" });
+    doc.setFontSize(22);
+    doc.text("INDONESIA OPEN UNIVERSITY", 105, 20, { align: "center" });
 
-    doc.setFont("times", "normal");
-    doc.setFontSize(10);
-    doc.text("STUDENT DEVELOPMENT LEARNING EVALUATION ENVIRONMENT", 105, 32, { align: "center", charSpace: 0.5 });
+    doc.setFont("times", "bold");
+    doc.setFontSize(8);
+    doc.text("Personal Information System Academic (SIA) - Transferred from MyUT Website", 105, 30, { align: "center" });
 
     // Identity Section title
     doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
@@ -101,11 +101,12 @@ const Curriculum = () => {
       { label: "FAKULTAS", value: (profile?.faculty || 'Fakultas Belum Set') },
       { label: "PROGRAM STUDI", value: (profile?.programStudy || 'Prodi Belum Set') },
       { label: "SEMESTER AKTIF", value: String(activeSem) },
+      { label: "UPBJJ-UT DAERAH", value: "Makassar" },
     ];
 
     const boxStartY = 60;
     const boxHeight = 55;
-    const rowHeight = 7.5;
+    const rowHeight = 7.0;
     const verticalPadding = (boxHeight - ((identityLabels.length - 1) * rowHeight)) / 2;
     const contentStartY = boxStartY + verticalPadding;
 
@@ -210,7 +211,7 @@ const Curriculum = () => {
     const now = new Date();
     const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    doc.text(`Dokumen ini dicetak secara otomatis melalui Studelle System pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
+    doc.text(`Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
 
     doc.save(`Kurikulum_Smt_${activeSem}_${profile?.displayName?.replace(/\s+/g, '_')}.pdf`);
   };
@@ -507,7 +508,7 @@ const Curriculum = () => {
 
       <footer className="pt-12 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20 uppercase">
-          Studelle Royale Sanctuary — Transparansi Kurikulum Terintegrasi © 2026
+          MyUT Website — Personal Information Academic System (SIA) © 2026
         </p>
       </footer>
     </div>

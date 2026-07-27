@@ -20,7 +20,7 @@ import { motion, AnimatePresence } from 'motion/react';
 const navItems = [
   { icon: LayoutDashboard, label: 'Beranda', path: '/' },
   { icon: BookOpen, label: 'Kurikulum', path: '/kurikulum' },
-  { icon: ClipboardCheck, label: 'Evaluasi Sesi', path: '/evaluasi' },
+  { icon: ClipboardCheck, label: 'EVALUASI TUTON', path: '/evaluasi' },
   { icon: FileSpreadsheet, label: 'KHS', path: '/khs' },
   { icon: FileText, label: 'Transkrip', path: '/transkrip' },
   { icon: Download, label: 'Unduhan', path: '/unduhan' },
@@ -53,8 +53,8 @@ export const Sidebar = ({ className }: { className?: string }) => {
             animate={{ opacity: 1, x: 0 }} 
             className="ml-2"
           >
-            <h1 className="font-serif text-2xl font-bold text-white tracking-tight leading-none">Studelle</h1>
-            <p className="text-[10px] text-white/40 tracking-[0.1em] font-medium mt-1">Management Academic</p>
+            <h1 className="font-serif text-2xl font-bold text-studelle-gold tracking-tight leading-none">MyUT</h1>
+            <p className="text-[9px] text-studelle-gold/80 tracking-[0.05em] font-medium mt-1 uppercase">Personal Information Academic System (SIA)</p>
           </motion.div>
         )}
       </div>

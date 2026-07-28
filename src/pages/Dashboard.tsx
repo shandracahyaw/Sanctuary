@@ -4,6 +4,7 @@ import { TrendingUp, Star, CircleCheck, Heart, Award, BookOpen, BarChart2 } from
 import { useAuth } from '@/src/contexts/AuthContext';
 import { PageHeader } from '@/src/components/ui/PageHeader';
 import { subscribeCourses, subscribeGrades, getEvaluations } from '@/src/services/firestoreService';
+import { cn } from '@/src/lib/utils';
 import { 
   ResponsiveContainer, 
   ComposedChart, 
@@ -17,11 +18,14 @@ import {
   Legend 
 } from 'recharts';
 
+const ALL_GRADES = ['A', 'A-', 'B', 'B-', 'C', 'C-', 'D', 'E'];
+
 const Dashboard = () => {
   const { user, userId, profile } = useAuth();
   const [courses, setCourses] = useState<any[]>([]);
   const [grades, setGrades] = useState<any[]>([]);
   const [evaluationsMap, setEvaluationsMap] = useState<Record<string, any[]>>({});
+  const [selectedGrade, setSelectedGrade] = useState<string>('A');
 
   useEffect(() => {
     if (userId) {
@@ -156,6 +160,26 @@ const Dashboard = () => {
         name: `Smt ${sem}`,
         Tuton: avgTuton
       };
+    });
+
+  // Calculate course count per grade
+  const gradeCounts = ALL_GRADES.reduce((acc, g) => {
+    acc[g] = grades.filter(item => item.letterGrade === g).length;
+    return acc;
+  }, {} as Record<string, number>);
+
+  // Courses for the currently selected grade sorted primary by semester (1..8) and secondary by courseCode (alphabetical)
+  const filteredCoursesForGrade = grades
+    .filter(g => g.letterGrade === selectedGrade)
+    .sort((a, b) => {
+      const semA = Number(a.semester) || 0;
+      const semB = Number(b.semester) || 0;
+      if (semA !== semB) {
+        return semA - semB;
+      }
+      const codeA = (a.courseCode || a.courseName || '').toUpperCase();
+      const codeB = (b.courseCode || b.courseName || '').toUpperCase();
+      return codeA.localeCompare(codeB);
     });
 
   const getGreeting = () => {
@@ -370,6 +394,129 @@ const Dashboard = () => {
                   </ResponsiveContainer>
                 )}
               </div>
+            </div>
+          </div>
+
+          {/* Akumulasi Jumlah Grade Card */}
+          <div className="studelle-card p-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-studelle-emerald/10">
+              <div className="flex items-center gap-4">
+                <div className="bg-studelle-gold/15 p-3 rounded-2xl text-studelle-gold">
+                  <Award size={24} />
+                </div>
+                <div>
+                  <h3 className="text-xl font-serif font-bold text-studelle-emerald">Akumulasi Jumlah Grade</h3>
+                  <p className="text-[11px] font-medium tracking-wide text-studelle-emerald/40">
+                    Distribusi perolehan nilai matakuliah dari Grade A hingga E
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+                <div className="bg-studelle-emerald/5 px-3 py-2 rounded-2xl border border-studelle-emerald/10 flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-studelle-emerald opacity-60">Total Terdaftar:</span>
+                  <span className="text-sm font-serif font-bold text-studelle-emerald">{grades.length} Matkul</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Grade Buttons Selection */}
+            <div className="space-y-2">
+              <p className="text-[10px] font-bold tracking-wider text-studelle-emerald/50 uppercase">Pilih Grade Nilai:</p>
+              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                {ALL_GRADES.map(g => {
+                  const count = gradeCounts[g] || 0;
+                  const isSelected = selectedGrade === g;
+                  return (
+                    <button
+                      key={g}
+                      onClick={() => setSelectedGrade(g)}
+                      className={cn(
+                        "flex flex-col items-center justify-center p-3 rounded-2xl transition-all duration-200 border text-center relative cursor-pointer",
+                        isSelected
+                          ? "bg-studelle-emerald text-white border-studelle-emerald shadow-md scale-[1.03]"
+                          : "bg-studelle-emerald/5 hover:bg-studelle-emerald/10 text-studelle-emerald border-studelle-emerald/10"
+                      )}
+                    >
+                      <span className={cn("text-lg font-serif font-bold", isSelected ? "text-studelle-gold" : "text-studelle-emerald")}>
+                        {g}
+                      </span>
+                      <span className={cn(
+                        "text-[10px] font-bold px-2 py-0.5 rounded-full mt-1 min-w-[20px]",
+                        isSelected
+                          ? "bg-white/20 text-white"
+                          : count > 0 
+                            ? "bg-studelle-gold/20 text-amber-800" 
+                            : "bg-studelle-emerald/10 text-studelle-emerald/40"
+                      )}>
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Filtered Courses List for Selected Grade */}
+            <div className="pt-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <h4 className="text-sm font-bold text-studelle-emerald flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-studelle-gold"></span>
+                  Daftar Matakuliah Grade <span className="text-sm font-serif font-bold text-studelle-gold bg-studelle-emerald px-2.5 py-0.5 rounded-lg ml-1">{selectedGrade}</span>
+                </h4>
+                <span className="text-[11px] font-medium text-studelle-emerald/60 bg-studelle-emerald/5 px-2.5 py-1 rounded-lg border border-studelle-emerald/10">
+                  Urutan: Semester (Asc) & Kode MK (Alfabetis)
+                </span>
+              </div>
+
+              {filteredCoursesForGrade.length === 0 ? (
+                <div className="py-10 text-center border-2 border-dashed border-studelle-emerald/10 rounded-2xl bg-studelle-emerald/[0.02] space-y-2">
+                  <BookOpen size={32} className="mx-auto text-studelle-emerald/20" />
+                  <p className="text-sm font-serif font-medium text-studelle-emerald opacity-60">
+                    Belum ada matakuliah yang mendapatkan Grade {selectedGrade}
+                  </p>
+                  <p className="text-[11px] text-studelle-emerald/40">
+                    Input nilai matakuliah pada menu KHS untuk melihat akumulasi di sini
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
+                  {filteredCoursesForGrade.map((item, idx) => (
+                    <div 
+                      key={item.id || idx} 
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-studelle-emerald/5 hover:bg-studelle-emerald/10 rounded-2xl border border-studelle-emerald/10 transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-studelle-emerald text-studelle-gold font-mono font-bold text-xs flex items-center justify-center shrink-0">
+                          {item.courseCode ? item.courseCode.substring(0, 4) : 'MK'}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-mono font-bold text-studelle-gold bg-studelle-emerald/80 px-2 py-0.5 rounded">
+                              {item.courseCode || 'KODE MK'}
+                            </span>
+                            <span className="text-[11px] font-bold text-studelle-emerald/50">
+                              Smt {item.semester || 1} • {item.sks || 0} SKS
+                            </span>
+                          </div>
+                          <h5 className="text-sm font-bold text-studelle-emerald mt-1">
+                            {item.courseName || 'Nama Matakuliah'}
+                          </h5>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 self-end sm:self-auto shrink-0">
+                        <div className="text-right">
+                          <span className="text-[10px] font-bold tracking-wider text-studelle-emerald/40 uppercase block">Bobot Mutu</span>
+                          <span className="text-sm font-mono font-bold text-studelle-emerald">{item.totalPoint ?? (item.sks * item.point)}</span>
+                        </div>
+                        <div className="bg-studelle-gold text-studelle-emerald font-serif font-bold text-lg px-3 py-1 rounded-xl shadow-sm border border-studelle-gold/20 min-w-[42px] text-center">
+                          {item.letterGrade}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

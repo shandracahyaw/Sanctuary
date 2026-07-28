@@ -1,15 +1,60 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from '@/src/components/ui/PageHeader';
-import { Download, BookOpen, FileSpreadsheet, FileText, ClipboardCheck, Info, Loader2, Star } from 'lucide-react';
+import { Download, BookOpen, FileSpreadsheet, FileText, ClipboardCheck, Info, Loader2, Star, Layers, ChevronDown } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { useAuth } from '@/src/contexts/AuthContext';
-import { getCourses, getGrades, getEvaluationsOnce } from '@/src/services/firestoreService';
+import { getCourses, getGrades, getEvaluationsOnce, getSubjectMaps, subscribeSubjectMaps } from '@/src/services/firestoreService';
+import { BIDANG_ILMU_LIST, DEFAULT_UT_COURSES } from '@/src/pages/SubjectMap';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 const Downloads = () => {
   const { profile, user, userId } = useAuth();
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [selectedBidang, setSelectedBidang] = useState<string>('ALL');
+  const [selectedCourse, setSelectedCourse] = useState<string>('ALL');
+  const [subjectMapCategories, setSubjectMapCategories] = useState<string[]>(BIDANG_ILMU_LIST);
+  const [userSubjectMaps, setUserSubjectMaps] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!userId) return;
+    const unsubscribe = subscribeSubjectMaps(userId, (maps) => {
+      setUserSubjectMaps(maps || []);
+      const categoriesFromDb = (maps || []).map((m: any) => m.bidangIlmu).filter(Boolean);
+      const combined = Array.from(new Set([...BIDANG_ILMU_LIST, ...categoriesFromDb]));
+      setSubjectMapCategories(combined);
+    });
+    return () => unsubscribe();
+  }, [userId]);
+
+  // Combine user custom subject maps with default UT courses
+  const mergedSubjectMaps = useMemo(() => {
+    const userCodes = new Set((userSubjectMaps || []).map(m => (m.courseCode || '').toUpperCase()));
+    const defaultFiltered = DEFAULT_UT_COURSES.filter(dc => !userCodes.has(dc.code.toUpperCase())).map(dc => ({
+      bidangIlmu: dc.bidangIlmu,
+      semester: dc.semester,
+      courseCode: dc.code,
+      courseName: dc.name,
+      sks: dc.sks,
+      letterGrade: 'A',
+      categoryBPro: dc.category,
+      courseType: dc.type,
+      bobot: 4.0,
+      mutu: dc.sks * 4.0,
+      ket: 'Lulus'
+    }));
+
+    return [...(userSubjectMaps || []), ...defaultFiltered];
+  }, [userSubjectMaps]);
+
+  // Matakuliah options for selected bidang ilmu
+  const availableCourses = useMemo(() => {
+    if (selectedBidang === 'ALL') {
+      return mergedSubjectMaps;
+    }
+    return mergedSubjectMaps.filter(m => m.bidangIlmu === selectedBidang);
+  }, [mergedSubjectMaps, selectedBidang]);
+
   const [selectedSemesters, setSelectedSemesters] = useState<{ [key: string]: number }>({
     'ARSIP_01': 1,
     'ARSIP_02': 1,
@@ -704,6 +749,128 @@ const Downloads = () => {
             doc.rect(7, sectionTitleY - 8, 196, boxBottomY - (sectionTitleY - 8), 'S');
           }
         }
+      } else if (type === 'ARSIP_05') {
+        drawHeader("PETA BIDANG ILMU AKADEMIK");
+        const nextY = drawIdentity();
+
+        const rawSubjectMaps = mergedSubjectMaps;
+        const targetCategory = selectedBidang;
+        const isAllBidang = targetCategory === 'ALL';
+
+        const itemsToPrint = rawSubjectMaps
+          .filter(item => isAllBidang || item.bidangIlmu === targetCategory)
+          .sort((a, b) => (a.courseCode || '').localeCompare(b.courseCode || ''));
+
+        const tableTitleY = nextY + 18;
+
+        doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
+        doc.setFont("times", "bold");
+        doc.setFontSize(12);
+        
+        let printHeading = isAllBidang 
+          ? "INFORMASI PETA REKAPITULASI SEMUA BIDANG ILMU" 
+          : `INFORMASI PETA BIDANG ILMU: ${targetCategory.toUpperCase()}`;
+
+        doc.text(printHeading, 11, tableTitleY);
+        doc.line(11, tableTitleY + 2, 11 + Math.min(188, doc.getTextWidth(printHeading)), tableTitleY + 2);
+
+        let pdfTotalSKS = 0;
+        let pdfTotalMutu = 0;
+
+        const tableBody = itemsToPrint.map((item, index) => {
+          const sksNum = Number(item.sks) || 0;
+          const mutuNum = Number(item.mutu) || 0;
+          pdfTotalSKS += sksNum;
+          pdfTotalMutu += mutuNum;
+
+          const categoryBadges = `${item.categoryBPro || 'Non BPro'} | ${item.courseType || 'Wajib'}`;
+
+          return [
+            (index + 1).toString(),
+            `Smt ${item.semester || 1}`,
+            (item.courseCode || '-').toUpperCase(),
+            item.courseName || '-',
+            categoryBadges,
+            sksNum.toString(),
+            item.letterGrade || '-',
+            (item.bobot ?? 0).toFixed(2),
+            mutuNum.toFixed(2),
+            item.ket || 'Lulus'
+          ];
+        });
+
+        const overallTotalSKS = rawSubjectMaps.reduce((sum, item) => sum + (Number(item.sks) || 0), 0);
+        const overallTotalMutu = rawSubjectMaps.reduce((sum, item) => sum + (Number(item.mutu) || 0), 0);
+        const overallIP = overallTotalSKS > 0 ? (overallTotalMutu / overallTotalSKS) : 0;
+        const pdfIP = pdfTotalSKS > 0 ? (pdfTotalMutu / pdfTotalSKS) : 0;
+
+        autoTable(doc, {
+          startY: tableTitleY + 10,
+          head: [['NO', 'SMT', 'KODE MK', 'NAMA MATAKULIAH', 'KATEGORI', 'SKS', 'NILAI', 'BOBOT', 'MUTU', 'KET']],
+          body: tableBody,
+          headStyles: { 
+            fillColor: PRIMARY_COLOR as any, 
+            textColor: 255, 
+            halign: 'center', 
+            fontStyle: 'bold', 
+            font: 'times', 
+            fontSize: 8,
+            cellPadding: 4
+          },
+          bodyStyles: { 
+            textColor: TEXT_DARK as any, 
+            font: 'times', 
+            fontSize: 8, 
+            cellPadding: 2.5, 
+            lineWidth: 0.1, 
+            lineColor: [100, 100, 100] 
+          },
+          alternateRowStyles: { fillColor: [255, 255, 255] },
+          styles: { 
+            valign: 'middle', 
+            overflow: 'linebreak',
+            lineColor: [100, 100, 100],
+            minCellHeight: 0.2
+          },
+          columnStyles: {
+            0: { halign: 'center', cellWidth: 10 },
+            1: { halign: 'center', cellWidth: 14 },
+            2: { halign: 'center', cellWidth: 22 },
+            3: { halign: 'left', cellWidth: 52 },
+            4: { halign: 'center', cellWidth: 28 },
+            5: { halign: 'center', cellWidth: 12 },
+            6: { halign: 'center', cellWidth: 14 },
+            7: { halign: 'center', cellWidth: 14 },
+            8: { halign: 'center', cellWidth: 14 },
+            9: { halign: 'center', cellWidth: 15 },
+          },
+          margin: { left: 9, right: 9 }
+        });
+
+        const finalYTemp = ((doc as any).lastAutoTable?.finalY || 105) + 8;
+        if (finalYTemp > 240) doc.addPage();
+        const finalY = (finalYTemp > 240) ? 20 : finalYTemp;
+        const currentPage = (doc as any).internal.getNumberOfPages();
+
+        const finalBoxY = drawSummaryBox(finalY - 8, [
+          { label: "TOTAL SKS BIDANG ILMU", value: String(pdfTotalSKS) },
+          { label: "TOTAL MUTU BIDANG ILMU", value: pdfTotalMutu.toFixed(2) },
+          { label: "TOTAL MATAKULIAH", value: `${itemsToPrint.length} Matakuliah` }
+        ], [
+          { label: isAll ? "IP Kumulatif Peta" : "IP Bidang Ilmu", value: pdfIP.toFixed(2) },
+          { label: "IP Kumulatif Total", value: overallIP.toFixed(2) }
+        ]);
+
+        doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
+        doc.setLineWidth(0.5);
+        if (currentPage > 1) {
+          doc.setPage(1);
+          doc.rect(7, tableTitleY - 8, 196, 280 - (tableTitleY - 8), 'S');
+          doc.setPage(currentPage);
+          doc.rect(7, 10, 196, (finalBoxY + 5) - 10, 'S');
+        } else {
+          doc.rect(7, tableTitleY - 8, 196, (finalBoxY + 5) - (tableTitleY - 8), 'S');
+        }
       }
 
       addFooterAndFrame(doc);
@@ -735,6 +902,7 @@ const Downloads = () => {
           { icon: ClipboardCheck, title: 'Evaluasi Sesi', cat: 'ARSIP_04', accent: 'text-studelle-accent' },
           { icon: FileSpreadsheet, title: 'Kartu Hasil Studi', cat: 'ARSIP_02', accent: 'text-studelle-gold' },
           { icon: FileText, title: 'Transkrip Nilai', cat: 'ARSIP_03', accent: 'text-studelle-emerald' },
+          { icon: Layers, title: 'Peta Bidang Ilmu', cat: 'ARSIP_05', accent: 'text-studelle-gold' },
         ].map((item, idx) => (
           <div key={idx} className="studelle-card p-12 flex flex-col justify-between space-y-12 group shadow-[0_40px_80px_rgba(0,0,0,0.4)] border-studelle-emerald/10 transition-all duration-500 hover:-translate-y-4">
              <div className="space-y-8">
@@ -743,16 +911,49 @@ const Downloads = () => {
                    <item.icon size={28} className={cn("opacity-40 transition-transform group-hover:scale-125 duration-500", item.accent)} />
                 </div>
                 <h4 className={cn("text-4xl font-serif font-bold tracking-tight leading-tight", item.accent)}>{item.title}</h4>
-                {item.cat !== 'ARSIP_03' && (
+                {item.cat === 'ARSIP_05' ? (
                   <div className="space-y-4">
-                    <p className="text-xs font-bold text-studelle-emerald/40 tracking-widest">Pilih Periode</p>
-                    <select 
-                      value={selectedSemesters[item.cat]}
-                      onChange={(e) => setSelectedSemesters({...selectedSemesters, [item.cat]: parseInt(e.target.value)})}
-                      className="studelle-input h-14 px-6 text-sm font-bold bg-studelle-cream border-studelle-emerald/20 appearance-none cursor-pointer"
-                    >
-                        {[1,2,3,4,5,6,7,8].map(i => <option key={i} value={i}>Semester {i}</option>)}
-                    </select>
+                    <p className="text-xs font-bold text-studelle-emerald/70 tracking-widest uppercase">Pilih Bidang Ilmu</p>
+                    <div className="relative">
+                      <select 
+                        value={selectedBidang}
+                        onChange={(e) => setSelectedBidang(e.target.value)}
+                        className="w-full h-14 pl-5 pr-12 text-xs font-bold bg-white text-slate-900 border-2 border-studelle-emerald/20 rounded-2xl appearance-none cursor-pointer focus:outline-none focus:border-studelle-emerald focus:ring-2 focus:ring-studelle-emerald/30 shadow-sm"
+                      >
+                        <option value="ALL" className="bg-white text-slate-900 font-bold py-2">Semua Bidang Ilmu (Rekapitulasi)</option>
+                        {BIDANG_ILMU_LIST.map((b, i) => (
+                          <option key={i} value={b} className="bg-white text-slate-900 font-medium py-2">
+                            {b}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-studelle-emerald pointer-events-none" size={20} />
+                    </div>
+                  </div>
+                ) : item.cat === 'ARSIP_03' ? (
+                  <div className="space-y-4">
+                    <p className="text-xs font-bold text-studelle-emerald/40 tracking-widest uppercase">Cakupan Dokumen</p>
+                    <div className="h-14 px-5 flex items-center bg-studelle-emerald/5 border border-studelle-emerald/10 rounded-2xl text-xs font-bold text-studelle-emerald opacity-70">
+                      Semua Semester (Kumulatif)
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <p className="text-xs font-bold text-studelle-emerald/70 tracking-widest uppercase">Pilih Periode</p>
+                    <div className="relative">
+                      <select 
+                        value={selectedSemesters[item.cat]}
+                        onChange={(e) => setSelectedSemesters({...selectedSemesters, [item.cat]: parseInt(e.target.value)})}
+                        className="w-full h-14 pl-5 pr-12 text-xs font-bold bg-white text-slate-900 border-2 border-studelle-emerald/20 rounded-2xl appearance-none cursor-pointer focus:outline-none focus:border-studelle-emerald focus:ring-2 focus:ring-studelle-emerald/30 shadow-sm"
+                      >
+                        {[1,2,3,4,5,6,7,8].map(i => (
+                          <option key={i} value={i} className="bg-white text-slate-900 font-medium py-2">
+                            Semester {i}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-studelle-emerald pointer-events-none" size={20} />
+                    </div>
                   </div>
                 )}
              </div>

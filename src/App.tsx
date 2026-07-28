@@ -12,6 +12,7 @@ import Dashboard from './pages/Dashboard';
 import Curriculum from './pages/Curriculum';
 import SessionEvaluation from './pages/SessionEvaluation';
 import GradeCard from './pages/GradeCard';
+import SubjectMap from './pages/SubjectMap';
 import Transcript from './pages/Transcript';
 import Downloads from './pages/Downloads';
 import Profile from './pages/Profile';
@@ -46,6 +47,7 @@ const AppContent = () => {
           <Route path="/kurikulum" element={<Curriculum />} />
           <Route path="/evaluasi" element={<SessionEvaluation />} />
           <Route path="/khs" element={<GradeCard />} />
+          <Route path="/peta-bidang-ilmu" element={<SubjectMap />} />
           <Route path="/transkrip" element={<Transcript />} />
           <Route path="/unduhan" element={<Downloads />} />
           <Route path="/profil" element={<Profile />} />

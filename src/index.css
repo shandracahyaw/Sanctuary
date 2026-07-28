@@ -17,6 +17,11 @@
   body {
     @apply bg-studelle-emerald-dark text-white font-sans antialiased;
   }
+  select option {
+    background-color: #ffffff;
+    color: #002347;
+    font-weight: 500;
+  }
 }
 
 @layer components {

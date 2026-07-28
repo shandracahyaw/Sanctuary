@@ -1,21 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from '@/src/components/ui/PageHeader';
-import { Plus, Printer, Calendar, Clock, MapPin, BookOpen, Edit3, Trash2, Loader2, FileSpreadsheet, CheckCircle2 } from 'lucide-react';
+import { Plus, Printer, Calendar, Clock, MapPin, BookOpen, Edit3, Trash2, Loader2, FileSpreadsheet, CheckCircle2, ChevronDown } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { useAuth } from '@/src/contexts/AuthContext';
-import { addUasSchedule, subscribeUasSchedules, updateUasSchedule, deleteUasSchedule } from '@/src/services/firestoreService';
+import { addUasSchedule, subscribeUasSchedules, updateUasSchedule, deleteUasSchedule, subscribeCourses } from '@/src/services/firestoreService';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 const Uas = () => {
   const { profile, user, userId } = useAuth();
-  const [activeSem, setActiveSem] = useState<number>(4);
+  const [activeSem, setActiveSem] = useState<number>(1);
   const [schedules, setSchedules] = useState<any[]>([]);
+  const [userCourses, setUserCourses] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [selectedCourseOption, setSelectedCourseOption] = useState<string>('');
 
-  const semesters = [4, 5, 6, 7, 8];
+  const semesters = [1, 2, 3, 4, 5, 6, 7, 8];
 
   const sessionTimeMap: Record<string, string> = {
     'Sesi 1': '08.00 - 09.30 WITA',
@@ -39,12 +41,32 @@ const Uas = () => {
   useEffect(() => {
     if (!userId) return;
     setLoading(true);
-    const unsubscribe = subscribeUasSchedules(userId, (data) => {
+    const unsubUas = subscribeUasSchedules(userId, (data) => {
       setSchedules(data || []);
       setLoading(false);
     });
-    return () => unsubscribe();
+    const unsubCourses = subscribeCourses(userId, (data) => {
+      setUserCourses(data || []);
+    });
+    return () => {
+      unsubUas();
+      unsubCourses();
+    };
   }, [userId]);
+
+  const availableSemesterCourses = useMemo(() => {
+    const userSem = userCourses.filter((c) => Number(c.semester) === activeSem);
+
+    const courseMap = new Map<string, { code: string; name: string }>();
+
+    userSem.forEach((c) => {
+      if (c.code && c.name) {
+        courseMap.set(c.code.toUpperCase(), { code: c.code.toUpperCase(), name: c.name });
+      }
+    });
+
+    return Array.from(courseMap.values()).sort((a, b) => a.code.localeCompare(b.code));
+  }, [userCourses, activeSem]);
 
   const handleSessionChange = (selectedSession: string) => {
     setFormData((prev) => ({
@@ -54,8 +76,27 @@ const Uas = () => {
     }));
   };
 
+  const handleCourseSelect = (selectedCode: string) => {
+    setSelectedCourseOption(selectedCode);
+    if (selectedCode === 'MANUAL') {
+      setFormData((prev) => ({ ...prev, courseCode: '', courseName: '' }));
+    } else if (selectedCode) {
+      const found = availableSemesterCourses.find((c) => c.code.toUpperCase() === selectedCode.toUpperCase());
+      if (found) {
+        setFormData((prev) => ({
+          ...prev,
+          courseCode: found.code,
+          courseName: found.name,
+        }));
+      }
+    } else {
+      setFormData((prev) => ({ ...prev, courseCode: '', courseName: '' }));
+    }
+  };
+
   const resetForm = () => {
     setEditingId(null);
+    setSelectedCourseOption('');
     setFormData({
       date: new Date().toISOString().split('T')[0],
       session: 'Sesi 1',
@@ -72,7 +113,7 @@ const Uas = () => {
     e.preventDefault();
     if (!userId) return;
     if (!formData.courseName || !formData.courseCode) {
-      alert('Mohon isi kode dan nama matakuliah.');
+      alert('Mohon pilih/isi kode dan nama matakuliah.');
       return;
     }
 
@@ -105,6 +146,9 @@ const Uas = () => {
 
   const handleEdit = (item: any) => {
     setEditingId(item.id);
+    const code = (item.courseCode || '').toUpperCase();
+    const exists = availableSemesterCourses.some((c) => c.code.toUpperCase() === code);
+    setSelectedCourseOption(exists ? code : 'MANUAL');
     setFormData({
       date: item.date || new Date().toISOString().split('T')[0],
       session: item.session || 'Sesi 1',
@@ -225,9 +269,9 @@ const Uas = () => {
     <div className="space-y-6 pb-16 pt-4">
       <PageHeader title="Jadwal & Hasil UAS" showStatus />
 
-      {/* Semester Selection Tabs (Only 4-8) */}
+      {/* Semester Selection Tabs (1-8) */}
       <div className="bg-studelle-emerald p-1.5 rounded-2xl border border-white/10 shadow-xl">
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 w-full p-0.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5 w-full p-0.5">
           {semesters.map((sem) => (
             <button
               key={sem}
@@ -270,6 +314,7 @@ const Uas = () => {
             <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Tanggal Ujian</label>
             <input
               type="date"
+              min="2024-01-01"
               value={formData.date}
               onChange={(e) => setFormData({ ...formData, date: e.target.value })}
               className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10 w-full"
@@ -315,6 +360,33 @@ const Uas = () => {
             />
           </div>
 
+          {/* Pilih Matakuliah dari System Courses */}
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-2">
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+              Pilih Matakuliah (Sistem Smt {activeSem})
+            </label>
+            <div className="relative">
+              <select
+                value={selectedCourseOption}
+                onChange={(e) => handleCourseSelect(e.target.value)}
+                className="studelle-input text-xs py-2 pr-8 appearance-none cursor-pointer bg-white text-slate-900 border-studelle-emerald/20 w-full font-bold shadow-sm"
+              >
+                <option value="" className="bg-white text-slate-900 font-medium">
+                  {availableSemesterCourses.length > 0
+                    ? `-- Pilih Matakuliah Terdaftar (Smt ${activeSem}) --`
+                    : `-- Belum Ada Matakuliah Terinput di Smt ${activeSem} --`}
+                </option>
+                {availableSemesterCourses.map((c) => (
+                  <option key={c.code} value={c.code} className="bg-white text-slate-900 font-medium">
+                    [{c.code}] {c.name}
+                  </option>
+                ))}
+                <option value="MANUAL" className="bg-white text-slate-900 font-bold text-studelle-accent">+ Input Manual Kode & Nama Matakuliah</option>
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-studelle-emerald pointer-events-none" size={16} />
+            </div>
+          </div>
+
           {/* Kode Matkul */}
           <div className="space-y-1.5">
             <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Kode Matakuliah</label>
@@ -323,7 +395,13 @@ const Uas = () => {
               value={formData.courseCode}
               onChange={(e) => setFormData({ ...formData, courseCode: e.target.value })}
               placeholder="Contoh: EKMA4116"
-              className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10 w-full font-mono uppercase"
+              readOnly={selectedCourseOption !== '' && selectedCourseOption !== 'MANUAL'}
+              className={cn(
+                "studelle-input text-xs py-2 w-full font-mono uppercase",
+                selectedCourseOption !== '' && selectedCourseOption !== 'MANUAL'
+                  ? "bg-studelle-emerald/5 border-studelle-emerald/20 text-studelle-emerald font-bold cursor-not-allowed"
+                  : "bg-studelle-cream border-studelle-emerald/10"
+              )}
             />
           </div>
 
@@ -335,7 +413,13 @@ const Uas = () => {
               value={formData.courseName}
               onChange={(e) => setFormData({ ...formData, courseName: e.target.value })}
               placeholder="Contoh: Manajemen Keuangan"
-              className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10 w-full font-serif font-bold not-italic"
+              readOnly={selectedCourseOption !== '' && selectedCourseOption !== 'MANUAL'}
+              className={cn(
+                "studelle-input text-xs py-2 w-full font-serif font-bold not-italic",
+                selectedCourseOption !== '' && selectedCourseOption !== 'MANUAL'
+                  ? "bg-studelle-emerald/5 border-studelle-emerald/20 text-studelle-emerald cursor-not-allowed"
+                  : "bg-studelle-cream border-studelle-emerald/10"
+              )}
             />
           </div>
 

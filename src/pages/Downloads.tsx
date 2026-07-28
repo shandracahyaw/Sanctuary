@@ -862,7 +862,7 @@ const Downloads = () => {
   const archiveItems = [
     { icon: BookOpen, title: 'Daftar Kurikulum', cat: 'ARSIP_01', accent: 'text-studelle-emerald', semesters: [1,2,3,4,5,6,7,8] },
     { icon: ClipboardCheck, title: 'Evaluasi Sesi', cat: 'ARSIP_02', accent: 'text-studelle-accent', semesters: [1,2,3,4,5,6,7,8] },
-    { icon: CalendarCheck, title: 'Jadwal & Hasil UAS', cat: 'ARSIP_03', accent: 'text-amber-600', semesters: [4,5,6,7,8] },
+    { icon: CalendarCheck, title: 'Jadwal & Hasil UAS', cat: 'ARSIP_03', accent: 'text-amber-600', semesters: [1,2,3,4,5,6,7,8] },
     { icon: FileSpreadsheet, title: 'Kartu Hasil Studi', cat: 'ARSIP_04', accent: 'text-studelle-gold', semesters: [1,2,3,4,5,6,7,8] },
     { icon: Layers, title: 'Peta Bidang Ilmu', cat: 'ARSIP_05', accent: 'text-studelle-emerald', semesters: [] },
     { icon: FileText, title: 'Transkrip Nilai', cat: 'ARSIP_06', accent: 'text-studelle-gold', semesters: [] },

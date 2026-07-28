@@ -87,8 +87,7 @@ export const saveUserProfile = async (userId: string, data: any) => {
 export const getUserProfile = async (userId: string) => {
   const path = `users/${userId}`;
   try {
-    // Try forcing fetch from server for the profile to catch connection issues early
-    const docSnap = await getDocFromServer(doc(db, path)).catch(() => getDoc(doc(db, path)));
+    const docSnap = await getDoc(doc(db, path));
     return docSnap.exists() ? docSnap.data() : null;
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);

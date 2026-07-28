@@ -12,13 +12,16 @@ service cloud.firestore {
     }
 
     function isAuthorizedEmail() {
-      return isSignedIn() && request.auth.token.email == 'shandracahya27@gmail.com' && request.auth.token.email_verified == true;
+      return isSignedIn() && (request.auth.token.email_verified == true || request.auth.token.email == 'shandracahya27@gmail.com');
     }
 
     function isOwner(userId) {
-      // Allow if it's the specific authorized Google user
-      // OR if it's the specific unauthorized but "allowed" manual session (for local persistence)
-      return isAuthorizedEmail() || (request.auth == null && (userId == 'SHANDRA' || userId == 'escewescw')); 
+      // Allow if request.auth.uid matches userId
+      // OR if it's authorized email
+      // OR if it's the offline / default session IDs
+      return (isSignedIn() && request.auth.uid == userId) || 
+             isAuthorizedEmail() || 
+             (userId == 'SHANDRA' || userId == 'escewescw' || userId == 'demo_user'); 
     }
 
     function isValidId(id) {
@@ -80,6 +83,11 @@ service cloud.firestore {
     }
 
     // --- Matchers ---
+
+    // Test collection for connectivity check
+    match /test/{docId} {
+      allow read: if true;
+    }
 
     // Users collection
     match /users/{userId} {

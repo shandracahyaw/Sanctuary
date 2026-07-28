@@ -531,20 +531,20 @@ const SessionEvaluation = () => {
            </div>
 
            {/* Input Form */}
-           <div className="studelle-card p-10 space-y-8 shadow-xl">
-              <div className="flex items-center gap-4">
-                 <div className="w-12 h-12 bg-studelle-accent text-white rounded-2xl flex items-center justify-center shadow-lg">
-                    <Plus size={24} />
+           <div className="studelle-card p-6 space-y-4 shadow-md">
+              <div className="flex items-center gap-3">
+                 <div className="w-8 h-8 bg-studelle-emerald text-white rounded-xl flex items-center justify-center shadow">
+                    <Plus size={18} />
                  </div>
-                 <h3 className="text-2xl font-serif font-bold text-studelle-emerald">Log Data Penilaian</h3>
+                 <h3 className="text-lg font-serif font-bold text-studelle-emerald">Log Data Penilaian</h3>
               </div>
               
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-end">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                 <FieldGroup label="Sesi">
                    <select 
                      value={formData.session}
                      onChange={(e) => setFormData({...formData, session: parseInt(e.target.value)})}
-                     className="studelle-input appearance-none bg-studelle-cream border-studelle-emerald/5"
+                     className="studelle-input appearance-none bg-white border-studelle-emerald/10 text-xs h-10 py-2 px-3"
                    >
                      {sessions.map(i => <option key={i} value={i}>{isBPro ? 'Pertemuan' : 'Sesi'} {i}</option>)}
                    </select>
@@ -554,7 +554,7 @@ const SessionEvaluation = () => {
                    <select 
                      value={formData.type}
                      onChange={(e) => setFormData({...formData, type: e.target.value})}
-                     className="studelle-input appearance-none bg-studelle-cream border-studelle-emerald/5"
+                     className="studelle-input appearance-none bg-white border-studelle-emerald/10 text-xs h-10 py-2 px-3"
                    >
                      {!isBPro && <option value="Kehadiran">Kehadiran</option>}
                      {!isBPro && <option value="Tuton">Tuton</option>}
@@ -577,40 +577,40 @@ const SessionEvaluation = () => {
                          setFormData({...formData, score: isNaN(parsed) ? '' : Math.min(100, Math.max(0, parsed))});
                        }
                      }}
-                     className="studelle-input bg-studelle-cream border-studelle-emerald/5 font-mono"
+                     className="studelle-input bg-white border-studelle-emerald/10 text-xs h-10 py-2 px-3 font-mono"
                    />
                 </FieldGroup>
 
                 <button 
                   onClick={handleSubmit}
                   disabled={submitting}
-                  className="studelle-button h-14 flex items-center justify-center gap-3"
+                  className="w-full bg-[#002347] text-white hover:bg-[#001933] font-bold text-xs h-10 flex items-center justify-center gap-2 rounded-xl transition-all cursor-pointer shadow-md disabled:opacity-50"
                 >
-                   {submitting ? <Loader2 size={24} className="animate-spin" /> : <Star size={20} />}
+                   {submitting ? <Loader2 size={16} className="animate-spin" /> : <Star size={16} />}
                    <span>Simpan</span>
                 </button>
               </div>
            </div>
 
            {/* Performance Board Table */}
-           <div className="studelle-card overflow-hidden shadow-2xl border border-studelle-emerald/10">
-              <div className="p-10 border-b border-studelle-emerald/5 bg-studelle-cream-light/30">
-                 <h3 className="text-3xl font-serif font-bold text-studelle-emerald leading-none tracking-tight">Performance Board</h3>
-                 <p className="text-sm font-medium tracking-wide text-studelle-emerald/40 mt-3">Detail Evaluasi Sesi Akademik</p>
+           <div className="studelle-card overflow-hidden shadow-lg border border-studelle-emerald/10">
+              <div className="p-5 border-b border-studelle-emerald/5 bg-studelle-cream-light/30">
+                 <h3 className="text-lg font-serif font-bold text-studelle-emerald leading-none tracking-tight">Performance Board</h3>
+                 <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">Detail Evaluasi Sesi Akademik</p>
               </div>
 
               <div className="overflow-x-auto">
-                 <table className="w-full text-left">
+                 <table className="w-full text-left border-collapse">
                     <thead>
-                       <tr className="bg-studelle-emerald/[0.02] text-studelle-emerald/50 text-xs font-bold tracking-widest uppercase">
-                          <th className="px-10 py-6">{isBPro ? 'PERTEMUAN' : 'SESI'}</th>
-                          {!isBPro && <th className="px-10 py-6 text-center border-l border-studelle-emerald/5">KEHADIRAN (20%)</th>}
-                          {!isBPro && <th className="px-10 py-6 text-center border-l border-studelle-emerald/5">TUTON (30%)</th>}
-                          <th className="px-10 py-6 text-center border-l border-studelle-emerald/5">
+                       <tr className="bg-studelle-emerald/5 text-studelle-emerald/60 text-[10px] font-bold tracking-wider uppercase border-b border-studelle-emerald/10">
+                          <th className="px-4 py-3">{isBPro ? 'PERTEMUAN' : 'SESI'}</th>
+                          {!isBPro && <th className="px-4 py-3 text-center border-l border-studelle-emerald/5">KEHADIRAN (20%)</th>}
+                          {!isBPro && <th className="px-4 py-3 text-center border-l border-studelle-emerald/5">TUTON (30%)</th>}
+                          <th className="px-4 py-3 text-center border-l border-studelle-emerald/5">
                             TMK {isBPro ? '(100%)' : '(50%)'}
                           </th>
-                          <th className="px-10 py-6 text-center border-l border-studelle-emerald/5 bg-studelle-gold/5">AKUMULASI</th>
-                          <th className="px-10 py-6 text-right border-l border-studelle-emerald/5">AKSI</th>
+                          <th className="px-4 py-3 text-center border-l border-studelle-emerald/5 bg-studelle-gold/5">AKUMULASI</th>
+                          <th className="px-4 py-3 text-right border-l border-studelle-emerald/5">AKSI</th>
                        </tr>
                     </thead>
                     <tbody className="divide-y divide-studelle-emerald/5">
@@ -626,7 +626,7 @@ const SessionEvaluation = () => {
 
                           return (
                             <tr key={num} className="group hover:bg-studelle-emerald/[0.01] transition-colors">
-                               <td className="px-10 py-8 font-serif font-bold text-studelle-emerald italic">S{num}</td>
+                               <td className="px-4 py-3 font-serif font-bold text-xs text-studelle-emerald italic">S{num}</td>
                                
                                {!isBPro && (
                                  <ScoreCell 
@@ -706,12 +706,12 @@ const SessionEvaluation = () => {
                        })}
                        
                        <tr className="bg-studelle-emerald text-white font-serif">
-                          <td className="px-10 py-8 text-lg font-bold" colSpan={isBPro ? 2 : 4}>GRAND TOTAL NILAI AKHIR</td>
-                          <td className="px-10 py-8 text-center text-4xl font-bold text-studelle-gold bg-black/10 border-l border-white/10 tracking-tighter">
+                          <td className="px-4 py-3 text-xs font-bold" colSpan={isBPro ? 2 : 4}>GRAND TOTAL NILAI AKHIR</td>
+                          <td className="px-4 py-3 text-center text-lg font-bold text-studelle-gold bg-black/10 border-l border-white/10 tracking-tighter">
                             {grandTotal.toFixed(1)}
                           </td>
-                          <td className="px-10 py-8 text-right border-l border-white/10">
-                             <Star size={24} className="opacity-30 ml-auto" />
+                          <td className="px-4 py-3 text-right border-l border-white/10">
+                             <Star size={16} className="opacity-30 ml-auto" />
                           </td>
                        </tr>
                     </tbody>
@@ -743,11 +743,11 @@ const SessionEvaluation = () => {
 
 const ScoreCell = ({ available, scoreObj, onEdit, isEditing, editValue, onEditValueChange, onSave, onCancel }: any) => {
   if (!available) {
-    return <td className="px-10 py-8 text-center border-l border-studelle-emerald/5 bg-yellow-200/90 dark:bg-yellow-300/80"></td>;
+    return <td className="px-4 py-3 text-center border-l border-studelle-emerald/5 bg-yellow-200/90 dark:bg-yellow-300/80"></td>;
   }
   if (isEditing) {
     return (
-      <td className="px-10 py-8 text-center border-l border-studelle-emerald/5">
+      <td className="px-4 py-3 text-center border-l border-studelle-emerald/5">
          <div className="flex items-center justify-center gap-2">
             <input 
               type="number" 
@@ -777,9 +777,9 @@ const ScoreCell = ({ available, scoreObj, onEdit, isEditing, editValue, onEditVa
     );
   }
   return (
-    <td className="px-10 py-8 text-center cursor-pointer group/cell border-l border-studelle-emerald/5" onClick={onEdit}>
+    <td className="px-4 py-3 text-center cursor-pointer group/cell border-l border-studelle-emerald/5" onClick={onEdit}>
        <div className="flex items-center justify-center gap-2">
-          <span className={cn("text-base font-mono font-bold", scoreObj.score !== null ? "text-studelle-emerald" : "text-studelle-emerald/10")}>{scoreObj.score !== null ? scoreObj.score : '0'}</span>
+          <span className={cn("text-xs font-mono font-bold", scoreObj.score !== null ? "text-studelle-emerald" : "text-studelle-emerald/20")}>{scoreObj.score !== null ? scoreObj.score : '0'}</span>
           <Edit3 size={10} className="text-studelle-accent opacity-0 group-hover/cell:opacity-100 transition-opacity" />
        </div>
     </td>

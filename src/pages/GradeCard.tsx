@@ -530,26 +530,26 @@ const GradeCard = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Form Card */}
-        <div className="studelle-card p-10 space-y-10 h-fit shadow-2xl">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-studelle-emerald text-white rounded-2xl flex items-center justify-center shadow-lg">
-                 <Plus size={24} />
+        <div className="studelle-card p-6 space-y-4 h-fit shadow-md">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-studelle-emerald text-white rounded-xl flex items-center justify-center shadow">
+                 <Plus size={18} />
               </div>
               <div>
-                 <h3 className="text-2xl font-serif font-bold text-studelle-emerald leading-none">Input Capaian</h3>
-                 <p className="text-sm font-medium tracking-wide text-studelle-emerald/40 mt-1.5">Registrasi Nilai Akademik Baru</p>
+                 <h3 className="text-lg font-serif font-bold text-studelle-emerald leading-none">Input Capaian</h3>
+                 <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">Registrasi Nilai Akademik Baru</p>
               </div>
            </div>
 
-           <div className="space-y-8">
-              <div className="space-y-3">
-                 <label className="text-xs font-bold tracking-wide text-studelle-emerald/60 ml-2">Matakuliah</label>
+           <div className="space-y-4">
+              <div className="space-y-1.5">
+                 <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">Matakuliah</label>
                  <select 
                    value={formData.courseId}
                    onChange={(e) => setFormData({...formData, courseId: e.target.value})}
-                   className="studelle-input appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/20 font-serif font-bold not-italic"
+                   className="studelle-input appearance-none cursor-pointer bg-white border-studelle-emerald/10 text-xs h-10 py-2 px-3"
                  >
                     <option value="">Klik untuk memilih...</option>
                     {activeCourses.map(c => (
@@ -558,48 +558,48 @@ const GradeCard = () => {
                  </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-6">
-                 <div className="space-y-3">
-                    <label className="text-xs font-bold tracking-wide text-studelle-emerald/60 ml-2">Index (Grade)</label>
+              <div className="grid grid-cols-2 gap-3">
+                 <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">Grade</label>
                     <select 
                       value={formData.letterGrade}
                       onChange={(e) => setFormData({...formData, letterGrade: e.target.value})}
-                      className="studelle-input appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/20"
+                      className="studelle-input appearance-none cursor-pointer bg-white border-studelle-emerald/10 text-xs h-10 py-2 px-3"
                     >
                        {Object.keys(gradeMapping).map(g => (
                          <option key={g} value={g}>{g}</option>
                        ))}
                     </select>
                  </div>
-                 <div className="space-y-3">
-                    <label className="text-xs font-bold tracking-wide text-studelle-emerald/60 ml-2">Nilai Mutu</label>
-                    <div className="studelle-input bg-studelle-emerald/5 border-none h-14 flex items-center justify-center font-bold text-xl text-studelle-emerald/40">
+                 <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">Nilai Mutu</label>
+                    <div className="studelle-input bg-studelle-emerald/5 border-none h-10 flex items-center justify-center font-bold text-xs text-studelle-emerald/60">
                        {gradeMapping[formData.letterGrade]?.toFixed(2)}
                     </div>
                  </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-6">
-                 <div className="space-y-3">
-                    <label className="text-xs font-bold tracking-wide text-studelle-emerald/60 ml-2">Bobot SKS</label>
-                    <div className="studelle-input bg-studelle-emerald/5 border-none h-14 flex items-center justify-center font-bold text-xl text-studelle-emerald/40">
+              <div className="grid grid-cols-2 gap-3">
+                 <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">Bobot SKS</label>
+                    <div className="studelle-input bg-studelle-emerald/5 border-none h-10 flex items-center justify-center font-bold text-xs text-studelle-emerald/60">
                        {selectedCourse?.sks || 0}
                     </div>
                  </div>
-                 <div className="space-y-3">
-                    <label className="text-xs font-bold tracking-wide text-studelle-emerald/60 ml-2">Total Nilai Mutu</label>
-                    <div className="studelle-input bg-studelle-emerald/10 border-none h-14 flex items-center justify-center font-bold text-xl text-studelle-accent">
+                 <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">Total Mutu</label>
+                    <div className="studelle-input bg-studelle-emerald/10 border-none h-10 flex items-center justify-center font-bold text-xs text-studelle-accent">
                        {((selectedCourse?.sks || 0) * (gradeMapping[formData.letterGrade] || 0)).toFixed(2)}
                     </div>
                  </div>
               </div>
 
-              <div className="space-y-3">
-                 <label className="text-xs font-bold tracking-wide text-studelle-emerald/60 ml-2">Status Kelulusan</label>
+              <div className="space-y-1.5">
+                 <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">Status Kelulusan</label>
                  <select 
                    value={formData.status}
                    onChange={(e) => setFormData({...formData, status: e.target.value})}
-                   className="studelle-input appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/5"
+                   className="studelle-input appearance-none cursor-pointer bg-white border-studelle-emerald/10 text-xs h-10 py-2 px-3"
                  >
                     <option>Lulus (LL)</option>
                     <option>Tidak Lulus (TL)</option>
@@ -609,14 +609,14 @@ const GradeCard = () => {
               <button 
                 onClick={handleSubmit}
                 disabled={submitting || !formData.courseId}
-                className="studelle-button w-full h-14"
+                className="w-full bg-[#002347] text-white hover:bg-[#001933] font-bold text-xs h-10 flex items-center justify-center gap-2 rounded-xl transition-all cursor-pointer shadow-md disabled:opacity-50"
               >
-                 {submitting ? <Loader2 size={24} className="animate-spin" /> : (editingId ? "Perbarui Capaian" : "Simpan Capaian")}
+                 {submitting ? <Loader2 size={16} className="animate-spin" /> : (editingId ? "Perbarui Capaian" : "Simpan Capaian")}
               </button>
               {editingId && (
                 <button 
                   onClick={resetForm}
-                  className="w-full text-[10px] font-bold tracking-widest text-studelle-emerald/40 uppercase hover:text-studelle-emerald transition-colors"
+                  className="w-full text-[10px] font-bold tracking-widest text-studelle-emerald/50 uppercase hover:text-studelle-emerald transition-colors"
                 >
                   Batal Edit
                 </button>
@@ -625,62 +625,62 @@ const GradeCard = () => {
         </div>
 
         {/* Table Card */}
-        <div className="lg:col-span-2 space-y-6">
-           <div className="studelle-card shadow-[0_50px_100px_rgba(0,0,0,0.5)] border-studelle-emerald/10">
-              <div className="p-10 bg-studelle-emerald/[0.01] border-b border-studelle-emerald/5 flex justify-between items-center">
-                 <div className="flex items-center gap-5">
-                    <div className="w-14 h-14 bg-studelle-emerald/5 rounded-[1.25rem] flex items-center justify-center text-studelle-emerald shadow-inner">
-                       <FileSpreadsheet size={28} />
+        <div className="lg:col-span-2 space-y-4">
+           <div className="studelle-card shadow-md border-studelle-emerald/10 overflow-hidden">
+              <div className="p-5 bg-studelle-emerald/[0.01] border-b border-studelle-emerald/5 flex justify-between items-center">
+                 <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-studelle-emerald/5 rounded-xl flex items-center justify-center text-studelle-emerald shadow-inner">
+                       <FileSpreadsheet size={20} />
                     </div>
                     <div>
-                       <h3 className="text-3xl font-serif font-bold text-studelle-emerald leading-none">Semester {activeSem}</h3>
-                       <p className="text-sm font-medium tracking-wide text-studelle-emerald/40 mt-1.5">Verifikasi Sistem Akademik Terintegrasi</p>
+                       <h3 className="text-lg font-serif font-bold text-studelle-emerald leading-none">Semester {activeSem}</h3>
+                       <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">Verifikasi Sistem Akademik Terintegrasi</p>
                     </div>
                  </div>
-                 <div className="bg-studelle-emerald text-white px-8 py-3 rounded-2xl text-[10px] font-bold tracking-widest shadow-xl flex items-center gap-4">
+                 <div className="bg-studelle-emerald text-white px-4 py-2 rounded-xl text-[10px] font-bold tracking-wider shadow-sm flex items-center gap-3">
                     <span>{totalSKSActive} SKS Terproses</span>
-                    <div className="w-px h-4 bg-white/20" />
+                    <div className="w-px h-3 bg-white/20" />
                     <button onClick={handleDownloadPDF} disabled={downloadingPDF} className="hover:text-studelle-gold transition-colors uppercase disabled:opacity-50 flex items-center gap-1 cursor-pointer">{downloadingPDF ? <Loader2 size={12} className="animate-spin" /> : null}{downloadingPDF ? 'Memproses...' : 'Cetak'}</button>
                  </div>
               </div>
 
               <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-studelle-emerald/10">
-                 <table className="w-full min-w-[800px] md:min-w-0 text-left">
+                 <table className="w-full text-left border-collapse">
                     <thead>
-                        <tr className="border-b border-studelle-emerald/5 text-studelle-emerald/50 text-xs font-bold tracking-widest uppercase bg-studelle-emerald/[0.01]">
-                           <th className="px-12 py-8">KODE</th>
-                           <th className="px-12 py-8">MATAKULIAH</th>
-                           <th className="px-12 py-8 text-center">SKS</th>
-                           <th className="px-12 py-8 text-center">NILAI</th>
-                           <th className="px-12 py-8 text-center">BOBOT</th>
-                           <th className="px-12 py-8 text-center">MUTU</th>
-                           <th className="px-12 py-8 text-center">KET</th>
-                           <th className="px-12 py-8 text-right">AKSI</th>
+                        <tr className="border-b border-studelle-emerald/10 text-studelle-emerald/60 text-[10px] font-bold tracking-wider uppercase bg-studelle-emerald/5">
+                           <th className="px-4 py-3">KODE</th>
+                           <th className="px-4 py-3">MATAKULIAH</th>
+                           <th className="px-4 py-3 text-center">SKS</th>
+                           <th className="px-4 py-3 text-center">NILAI</th>
+                           <th className="px-4 py-3 text-center">BOBOT</th>
+                           <th className="px-4 py-3 text-center">MUTU</th>
+                           <th className="px-4 py-3 text-center">KET</th>
+                           <th className="px-4 py-3 text-right">AKSI</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-studelle-emerald/5">
                        {activeGrades.length > 0 ? (
                          activeGrades.map((grade) => (
                            <tr key={grade.id} className="group hover:bg-studelle-emerald/[0.01] transition-colors">
-                              <td className="px-12 py-10">
-                                 <p className="text-sm font-bold text-studelle-emerald/60 tracking-wider uppercase">{grade.courseCode || '-'}</p>
+                              <td className="px-4 py-3">
+                                 <p className="text-xs font-bold text-studelle-emerald/70 uppercase">{grade.courseCode || '-'}</p>
                               </td>
-                              <td className="px-12 py-10">
-                                 <p className="text-lg font-serif font-bold text-studelle-emerald tracking-tight not-italic">{grade.courseName}</p>
+                              <td className="px-4 py-3">
+                                 <p className="text-xs font-serif font-bold text-studelle-emerald">{grade.courseName}</p>
                               </td>
-                              <td className="px-12 py-10 text-center text-base font-bold text-studelle-emerald/40 tracking-widest">{grade.sks}</td>
-                              <td className="px-12 py-10 text-center">
-                                 <span className="text-4xl font-serif font-bold text-studelle-accent tracking-tighter leading-none">{grade.letterGrade}</span>
+                              <td className="px-4 py-3 text-center text-xs font-bold text-studelle-emerald/60">{grade.sks}</td>
+                              <td className="px-4 py-3 text-center">
+                                 <span className="text-sm font-serif font-bold text-studelle-accent">{grade.letterGrade}</span>
                               </td>
-                              <td className="px-12 py-10 text-center">
-                                 <p className="text-2xl font-serif font-bold text-studelle-emerald/60 leading-none">{grade.point?.toFixed(2)}</p>
+                              <td className="px-4 py-3 text-center">
+                                 <p className="text-xs font-semibold text-studelle-emerald/70">{grade.point?.toFixed(2)}</p>
                               </td>
-                              <td className="px-12 py-10 text-center">
-                                 <p className="text-2xl font-serif font-bold text-studelle-gold leading-none">{grade.totalPoint?.toFixed(2)}</p>
+                              <td className="px-4 py-3 text-center">
+                                 <p className="text-xs font-semibold text-studelle-gold">{grade.totalPoint?.toFixed(2)}</p>
                               </td>
-                              <td className="px-12 py-10 text-center">
+                              <td className="px-4 py-3 text-center">
                                  <span className={cn(
-                                   "text-[10px] font-bold px-4 py-1.5 rounded-xl tracking-widest uppercase shadow-sm border",
+                                   "text-[9px] font-bold px-2 py-0.5 rounded-full tracking-wider uppercase border",
                                    grade.status?.includes('TL') 
                                      ? "bg-red-50 text-red-500 border-red-100" 
                                      : "bg-studelle-emerald text-white border-studelle-emerald"
@@ -688,14 +688,14 @@ const GradeCard = () => {
                                    {grade.status?.includes('TL') ? 'TL' : 'LL'}
                                  </span>
                               </td>
-                              <td className="px-12 py-10 text-right">
-                                 <div className="flex justify-end gap-3 transition-all">
+                              <td className="px-4 py-3 text-right">
+                                 <div className="flex justify-end gap-1.5 transition-all">
                                     <button 
                                       onClick={() => handleEdit(grade)}
                                       title="Edit Nilai"
-                                      className="w-12 h-12 rounded-2xl bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/20 hover:text-studelle-gold hover:bg-white transition-all shadow-sm border border-transparent hover:border-studelle-gold/20"
+                                      className="w-7 h-7 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-studelle-gold hover:bg-white transition-all shadow-sm border border-transparent hover:border-studelle-gold/20"
                                     >
-                                       <Edit2 size={20} />
+                                       <Edit2 size={14} />
                                     </button>
                                     <button 
                                       onClick={() => {
@@ -704,9 +704,9 @@ const GradeCard = () => {
                                         }
                                       }}
                                       title="Hapus Nilai"
-                                      className="w-12 h-12 rounded-2xl bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/20 hover:text-red-500 hover:bg-white transition-all shadow-sm border border-transparent hover:border-red-100"
+                                      className="w-7 h-7 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-red-500 hover:bg-white transition-all shadow-sm border border-transparent hover:border-red-100"
                                     >
-                                       <Trash2 size={20} />
+                                       <Trash2 size={14} />
                                     </button>
                                  </div>
                               </td>

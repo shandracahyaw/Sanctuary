@@ -491,21 +491,21 @@ const Transcript = () => {
         </div>
       </div>
 
-      <div className="studelle-card shadow-[0_50px_100px_rgba(0,0,0,0.5)] border-studelle-emerald/10">
-         <div className="p-10 border-b border-studelle-emerald/5 flex justify-between items-center">
-            <div className="flex items-center gap-5">
-               <div className="w-14 h-14 bg-studelle-emerald/5 rounded-[1.25rem] flex items-center justify-center text-studelle-emerald shadow-inner">
-                  <FileText size={28} />
+      <div className="studelle-card shadow-md border-studelle-emerald/10 overflow-hidden">
+         <div className="p-5 border-b border-studelle-emerald/5 flex justify-between items-center bg-studelle-cream-light/30">
+            <div className="flex items-center gap-3">
+               <div className="w-10 h-10 bg-studelle-emerald/5 rounded-xl flex items-center justify-center text-studelle-emerald shadow-inner">
+                  <FileText size={20} />
                </div>
                <div>
-                  <h3 className="text-3xl font-serif font-bold text-studelle-emerald leading-none">Lembar Transkrip</h3>
-                  <p className="text-sm font-medium tracking-wide text-studelle-emerald/40 mt-1.5">Dokumen Resmi Terverifikasi Sistem</p>
+                  <h3 className="text-lg font-serif font-bold text-studelle-emerald leading-none">Lembar Transkrip</h3>
+                  <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">Dokumen Resmi Terverifikasi Sistem</p>
                </div>
             </div>
             <button 
               onClick={handleDownloadPDF} 
               disabled={downloadingPDF} 
-              className="studelle-button py-3 px-10 text-[10px] flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="bg-[#002347] text-white hover:bg-[#001933] font-bold text-xs h-10 px-5 flex items-center gap-2 rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow-md"
             >
               {downloadingPDF ? (
                 <>
@@ -519,24 +519,24 @@ const Transcript = () => {
          </div>
 
          <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-studelle-emerald/10">
-            <table className="w-full min-w-[800px] md:min-w-0 text-left">
+            <table className="w-full text-left border-collapse">
                 <thead>
-                    <tr className="border-b border-studelle-emerald/5 text-studelle-emerald/50 text-xs font-bold tracking-widest uppercase bg-studelle-emerald/[0.01]">
-                       <th className="px-12 py-8">KODE</th>
-                       <th className="px-12 py-8">MATAKULIAH</th>
-                       <th className="px-12 py-8 text-center">SKS</th>
-                       <th className="px-12 py-8 text-center">NILAI</th>
-                       <th className="px-12 py-8 text-center">BOBOT</th>
-                       <th className="px-12 py-8 text-center">MUTU</th>
-                       <th className="px-12 py-8 text-center">KET</th>
-                       <th className="px-12 py-8 text-right">AKSI</th>
+                    <tr className="border-b border-studelle-emerald/10 text-studelle-emerald/60 text-[10px] font-bold tracking-wider uppercase bg-studelle-emerald/5">
+                       <th className="px-4 py-3">KODE</th>
+                       <th className="px-4 py-3">MATAKULIAH</th>
+                       <th className="px-4 py-3 text-center">SKS</th>
+                       <th className="px-4 py-3 text-center">NILAI</th>
+                       <th className="px-4 py-3 text-center">BOBOT</th>
+                       <th className="px-4 py-3 text-center">MUTU</th>
+                       <th className="px-4 py-3 text-center">KET</th>
+                       <th className="px-4 py-3 text-right">AKSI</th>
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-studelle-emerald/5">
                    {loading ? (
                      <tr>
-                        <td colSpan={8} className="px-12 py-40 text-center">
-                           <Loader2 size={48} className="animate-spin text-studelle-emerald/20 mx-auto" />
+                        <td colSpan={8} className="px-4 py-20 text-center">
+                           <Loader2 size={32} className="animate-spin text-studelle-emerald/20 mx-auto" />
                         </td>
                      </tr>
                    ) : filteredGrades.length > 0 ? (
@@ -545,60 +545,60 @@ const Transcript = () => {
 
                        return (
                         <tr key={grade.id} className="hover:bg-studelle-emerald/[0.01] transition-colors group">
-                           <td className="px-12 py-10">
-                              <p className="text-sm font-bold text-studelle-emerald/60 tracking-wider uppercase">{grade.courseCode || '-'}</p>
+                           <td className="px-4 py-3">
+                              <p className="text-xs font-bold text-studelle-emerald/70 uppercase">{grade.courseCode || '-'}</p>
                            </td>
-                           <td className="px-12 py-10">
-                              <p className="text-lg font-serif font-bold text-studelle-emerald tracking-tight not-italic">{grade.courseName}</p>
+                           <td className="px-4 py-3">
+                              <p className="text-xs font-serif font-bold text-studelle-emerald">{grade.courseName}</p>
                               {isEditing ? (
-                                <div className="flex items-center gap-2 mt-2">
-                                  <span className="text-[10px] font-bold text-studelle-emerald/30 uppercase">Sem:</span>
+                                <div className="flex items-center gap-2 mt-1">
+                                  <span className="text-[10px] font-bold text-studelle-emerald/50 uppercase">Sem:</span>
                                   <select 
                                     value={editFormData.semester || 1}
                                     onChange={(e) => setEditFormData({ ...editFormData, semester: parseInt(e.target.value) })}
-                                    className="studelle-input h-8 py-0 px-2 text-[10px] w-20"
+                                    className="studelle-input h-7 py-0 px-2 text-[10px] w-16"
                                   >
                                     {semesters.map(s => <option key={s} value={s}>{s}</option>)}
                                   </select>
                                 </div>
                               ) : (
-                                <p className="text-[10px] font-bold text-studelle-emerald/30 uppercase tracking-widest">Semester {grade.semester || '-'}</p>
+                                <p className="text-[9px] font-bold text-studelle-emerald/40 uppercase tracking-wider">Semester {grade.semester || '-'}</p>
                               )}
                            </td>
-                           <td className="px-12 py-10 text-center">
+                           <td className="px-4 py-3 text-center">
                               {isEditing ? (
                                 <input 
                                   type="number"
                                   value={editFormData.sks}
                                   onChange={(e) => setEditFormData({ ...editFormData, sks: parseInt(e.target.value) || 0 })}
-                                  className="w-16 studelle-input text-center h-10 p-0"
+                                  className="w-12 studelle-input text-center h-7 p-0 text-xs"
                                 />
                               ) : (
-                                <p className="text-base font-serif font-bold text-studelle-emerald/40 tracking-widest">{grade.sks}</p>
+                                <p className="text-xs font-bold text-studelle-emerald/60">{grade.sks}</p>
                               )}
                            </td>
-                           <td className="px-12 py-10 text-center">
+                           <td className="px-4 py-3 text-center">
                               {isEditing ? (
                                 <select 
                                   value={editFormData.letterGrade}
                                   onChange={(e) => setEditFormData({ ...editFormData, letterGrade: e.target.value })}
-                                  className="w-16 studelle-input text-center h-10 p-0 appearance-none bg-white font-serif font-bold"
+                                  className="w-14 studelle-input text-center h-7 p-0 appearance-none bg-white font-bold text-xs"
                                 >
                                   {Object.keys(gradeMapping).map(g => <option key={g} value={g}>{g}</option>)}
                                 </select>
                               ) : (
-                                <span className="text-4xl font-serif font-bold text-studelle-accent tracking-tighter leading-none">{grade.letterGrade}</span>
+                                <span className="text-sm font-serif font-bold text-studelle-accent">{grade.letterGrade}</span>
                               )}
                            </td>
-                           <td className="px-12 py-10 text-center text-base font-bold text-studelle-emerald/60">
-                              <p className="text-2xl font-serif font-bold text-studelle-emerald/60 leading-none">{grade.point?.toFixed(2)}</p>
+                           <td className="px-4 py-3 text-center text-xs font-semibold text-studelle-emerald/70">
+                              <p className="text-xs font-semibold text-studelle-emerald/70">{grade.point?.toFixed(2)}</p>
                            </td>
-                           <td className="px-12 py-10 text-center">
-                              <p className="text-2xl font-serif font-bold text-studelle-gold leading-none">{grade.totalPoint?.toFixed(2)}</p>
+                           <td className="px-4 py-3 text-center">
+                              <p className="text-xs font-semibold text-studelle-gold">{grade.totalPoint?.toFixed(2)}</p>
                            </td>
-                           <td className="px-12 py-10 text-center">
+                           <td className="px-4 py-3 text-center">
                               <span className={cn(
-                                "text-[10px] font-bold px-4 py-1.5 rounded-xl tracking-widest uppercase shadow-sm border",
+                                "text-[9px] font-bold px-2 py-0.5 rounded-full tracking-wider uppercase border",
                                 (grade.letterGrade === 'E' || grade.point === 0) 
                                   ? "bg-red-50 text-red-500 border-red-100" 
                                   : "bg-studelle-emerald text-white border-studelle-emerald"
@@ -606,22 +606,22 @@ const Transcript = () => {
                                 {(grade.letterGrade === 'E' || grade.point === 0) ? 'TL' : 'LL'}
                               </span>
                            </td>
-                           <td className="px-12 py-10 text-right">
-                             <div className="flex justify-end gap-3 transition-all">
+                           <td className="px-4 py-3 text-right">
+                             <div className="flex justify-end gap-1.5 transition-all">
                                 {isEditing ? (
                                   <>
                                     <button 
                                       onClick={handleUpdate}
                                       disabled={submitting}
-                                      className="w-12 h-12 rounded-2xl bg-green-500 text-white flex items-center justify-center hover:bg-green-600 transition-all shadow-md"
+                                      className="w-7 h-7 rounded-lg bg-green-500 text-white flex items-center justify-center hover:bg-green-600 transition-all shadow-sm"
                                     >
-                                       {submitting ? <Loader2 size={16} className="animate-spin" /> : <Check size={20} />}
+                                       {submitting ? <Loader2 size={12} className="animate-spin" /> : <Check size={14} />}
                                     </button>
                                     <button 
                                       onClick={() => { setEditingId(null); setEditFormData(null); }}
-                                      className="w-12 h-12 rounded-2xl bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-all shadow-md"
+                                      className="w-7 h-7 rounded-lg bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-all shadow-sm"
                                     >
-                                       <X size={20} />
+                                       <X size={14} />
                                     </button>
                                   </>
                                 ) : (
@@ -629,16 +629,16 @@ const Transcript = () => {
                                     <button 
                                       onClick={() => startEdit(grade)}
                                       title="Edit Record"
-                                      className="w-12 h-12 rounded-2xl bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/20 hover:text-studelle-gold hover:bg-white transition-all shadow-sm border border-transparent hover:border-studelle-gold/20"
+                                      className="w-7 h-7 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-studelle-gold hover:bg-white transition-all shadow-sm border border-transparent hover:border-studelle-gold/20"
                                     >
-                                       <Edit3 size={20} />
+                                       <Edit3 size={14} />
                                     </button>
                                     <button 
                                       onClick={() => handleDelete(grade.id)}
                                       title="Hapus Record"
-                                      className="w-12 h-12 rounded-2xl bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/20 hover:text-red-500 hover:bg-white transition-all shadow-sm border border-transparent hover:border-red-100"
+                                      className="w-7 h-7 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-red-500 hover:bg-white transition-all shadow-sm border border-transparent hover:border-red-100"
                                     >
-                                       <Trash2 size={20} />
+                                       <Trash2 size={14} />
                                     </button>
                                   </>
                                 )}

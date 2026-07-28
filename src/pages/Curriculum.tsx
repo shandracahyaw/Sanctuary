@@ -272,21 +272,21 @@ const Curriculum = () => {
   };
 
   return (
-    <div className="space-y-12 pb-20 pt-6">
+    <div className="space-y-6 pb-16 pt-4">
       <PageHeader title="Informasi Kurikulum" />
 
       {/* Tabs Container */}
-      <div className="bg-studelle-emerald p-2 rounded-[2rem] border border-white/5 overflow-x-auto no-scrollbar shadow-2xl">
-        <div className="flex gap-2 min-w-max p-1">
+      <div className="bg-studelle-emerald p-1.5 rounded-2xl border border-white/10 shadow-xl">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5 w-full p-0.5">
           {semesters.map((sem) => (
             <button
               key={sem}
               onClick={() => setActiveSem(sem)}
               className={cn(
-                "px-10 py-4 rounded-2xl text-xs font-bold tracking-widest transition-all duration-300",
+                "w-full py-2.5 px-2 rounded-xl text-xs font-bold tracking-wider text-center transition-all duration-200 cursor-pointer",
                 activeSem === sem 
-                  ? "bg-studelle-accent text-white shadow-xl scale-105" 
-                  : "text-white/30 hover:text-white/60 hover:bg-white/5"
+                  ? "bg-studelle-accent text-white shadow-md scale-[1.02]" 
+                  : "text-white/40 hover:text-white/80 hover:bg-white/5"
               )}
             >
               Semester {sem}
@@ -296,52 +296,52 @@ const Curriculum = () => {
       </div>
 
       {/* Input Card */}
-      <div className="studelle-card p-12 space-y-10">
-         <div className="flex items-center gap-5">
-            <div className="w-14 h-14 bg-studelle-emerald text-white rounded-[1.25rem] flex items-center justify-center shadow-2xl">
-               <Plus size={28} />
+      <div className="studelle-card p-5 md:p-6 space-y-4 shadow-xl">
+         <div className="flex items-center gap-3 border-b border-studelle-emerald/10 pb-3">
+            <div className="w-10 h-10 bg-studelle-emerald text-white rounded-xl flex items-center justify-center shadow-md shrink-0">
+               <Plus size={20} />
             </div>
             <div>
-               <h3 className="text-3xl font-serif font-bold text-studelle-emerald leading-none">{editingId ? 'Edit Matakuliah' : 'Tambah Matakuliah'}</h3>
-               <p className="text-sm font-medium tracking-wide text-studelle-emerald/40 mt-1.5">{editingId ? 'Perbarui Rincian Struktur Akademik' : 'Input Rincian Struktur Akademik Baru'}</p>
+               <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">{editingId ? 'Edit Matakuliah' : 'Tambah Matakuliah'}</h3>
+               <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">{editingId ? 'Perbarui Rincian Struktur Akademik' : 'Input Rincian Struktur Akademik Baru'}</p>
             </div>
          </div>
 
-         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="space-y-3">
-               <label className="text-xs font-bold tracking-wide text-studelle-emerald/60 ml-2">Kategori</label>
+         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+            <div className="space-y-1.5">
+               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Kategori</label>
                <select 
                  value={formData.category}
                  onChange={(e) => setFormData({...formData, category: e.target.value})}
-                 className="studelle-input appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/5"
+                 className="studelle-input text-xs py-2 appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/10"
                >
                  <option value="Non BPro">Non BPro</option>
                  <option value="BPro">BPro</option>
                  {activeSem === 7 && <option value="TAP (Tugas Akhir Program)">TAP (Tugas Akhir Program)</option>}
                </select>
             </div>
-            <div className="space-y-3">
-               <label className="text-xs font-bold tracking-wide text-studelle-emerald/60 ml-2">Kode Matakuliah</label>
+            <div className="space-y-1.5">
+               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Kode Matakuliah</label>
                <input 
                  type="text" 
                  value={formData.code}
                  onChange={(e) => setFormData({...formData, code: e.target.value})}
                  placeholder="Contoh: MK001" 
-                 className="studelle-input bg-studelle-cream border-studelle-emerald/5"
+                 className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10"
                />
             </div>
-            <div className="space-y-3">
-               <label className="text-xs font-bold tracking-wide text-studelle-emerald/60 ml-2">Nama Matakuliah</label>
+            <div className="space-y-1.5">
+               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Nama Matakuliah</label>
                <input 
                  type="text" 
                  value={formData.name}
                  onChange={(e) => setFormData({...formData, name: e.target.value})}
                  placeholder="Contoh: Matematika Murni" 
-                 className="studelle-input bg-studelle-cream border-studelle-emerald/5 font-serif font-bold not-italic"
+                 className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10 font-serif font-bold not-italic"
                />
             </div>
-            <div className="space-y-3">
-               <label className="text-xs font-bold tracking-wide text-studelle-emerald/60 ml-2">Bobot SKS</label>
+            <div className="space-y-1.5">
+               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Bobot SKS</label>
                <input 
                  type="number" 
                  value={formData.sks || ''}
@@ -350,132 +350,132 @@ const Curriculum = () => {
                    const parsed = parseInt(val, 10);
                    setFormData({...formData, sks: isNaN(parsed) ? 0 : parsed});
                  }}
-                 className="studelle-input bg-studelle-cream border-studelle-emerald/5"
+                 className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10"
                />
             </div>
-            <div className="space-y-3">
-               <label className="text-xs font-bold tracking-wide text-studelle-emerald/60 ml-2">Jenis Matakuliah</label>
+            <div className="space-y-1.5">
+               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Jenis Matakuliah</label>
                <select 
                  value={formData.type}
                  onChange={(e) => setFormData({...formData, type: e.target.value})}
-                 className="studelle-input appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/20"
+                 className="studelle-input text-xs py-2 appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/10"
                >
                  <option value="Wajib">Wajib</option>
                  <option value="Pilihan">Pilihan</option>
                </select>
             </div>
-            <div className="space-y-3">
-               <label className="text-xs font-bold tracking-wide text-studelle-emerald/60 ml-2">Dosen Pengampu</label>
+            <div className="space-y-1.5">
+               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Dosen Pengampu</label>
                <input 
                  type="text" 
                  value={formData.lecturer}
                  onChange={(e) => setFormData({...formData, lecturer: e.target.value})}
                  placeholder="Nama lengkap dosen" 
-                 className="studelle-input bg-studelle-cream border-studelle-emerald/5"
+                 className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10"
                />
             </div>
-            <div className="md:pt-8 flex items-end">
+            <div className="md:col-span-3 flex items-center justify-end gap-3 pt-2">
+               {editingId && (
+                  <button 
+                    onClick={resetForm}
+                    className="text-xs font-bold text-studelle-emerald/60 hover:text-studelle-emerald uppercase tracking-wider px-3 py-2"
+                  >
+                    Batal Edit
+                  </button>
+               )}
                <button 
                  onClick={handleSubmit}
                  disabled={submitting}
-                 className="studelle-button w-full h-14"
+                 className="studelle-button h-10 px-6 text-xs font-bold w-full md:w-auto"
                >
-                  {submitting ? <Loader2 size={24} className="animate-spin" /> : (editingId ? "Perbarui Matakuliah" : "Simpan Matakuliah")}
+                  {submitting ? <Loader2 size={18} className="animate-spin" /> : (editingId ? "Perbarui Matakuliah" : "Simpan Matakuliah")}
                </button>
             </div>
          </div>
-         {editingId && (
-            <button 
-              onClick={resetForm}
-              className="text-xs font-bold text-studelle-emerald/40 hover:text-studelle-emerald uppercase tracking-widest"
-            >
-              Batal Edit
-            </button>
-         )}
       </div>
 
       {/* List Card */}
-      <div className="studelle-card shadow-[0_40px_80px_rgba(0,0,0,0.4)]">
-         <div className="p-10 bg-studelle-emerald/[0.02] border-b border-studelle-emerald/5 flex flex-col md:flex-row justify-between md:items-center gap-6">
-            <div className="flex items-center gap-5">
-               <div className="w-14 h-14 bg-studelle-emerald/5 rounded-[1.25rem] flex items-center justify-center text-studelle-emerald shadow-inner">
-                  <BookMarked size={28} />
+      <div className="studelle-card shadow-xl overflow-hidden">
+         <div className="p-4 md:p-5 bg-studelle-emerald/[0.02] border-b border-studelle-emerald/10 flex flex-col md:flex-row justify-between md:items-center gap-4">
+            <div className="flex items-center gap-3">
+               <div className="w-10 h-10 bg-studelle-emerald/5 rounded-xl flex items-center justify-center text-studelle-emerald shadow-inner shrink-0">
+                  <BookMarked size={20} />
                </div>
                <div>
-                  <h3 className="text-3xl font-serif font-bold text-studelle-emerald leading-none">Semester {activeSem}</h3>
-                  <p className="text-sm font-medium tracking-wide text-studelle-emerald/40 mt-1.5">Daftar Struktur Akademik Resmi</p>
+                  <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">Semester {activeSem}</h3>
+                  <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">Daftar Struktur Akademik Resmi</p>
                </div>
             </div>
-            <div className="bg-studelle-emerald text-white px-8 py-3 rounded-2xl text-xs font-bold tracking-widest shadow-xl flex items-center gap-4">
+            <div className="bg-studelle-emerald text-white px-4 py-2 rounded-xl text-xs font-bold tracking-wider shadow-md flex items-center gap-3 shrink-0">
                <span>{activeCourses.length} Matakuliah Terdaftar</span>
-               <div className="w-px h-4 bg-white/20" />
-               <button onClick={handleDownloadPDF} className="hover:text-studelle-gold transition-colors uppercase text-[10px]">Cetak</button>
+               <div className="w-px h-3.5 bg-white/20" />
+               <button onClick={handleDownloadPDF} className="hover:text-studelle-gold transition-colors uppercase text-[10px] tracking-widest font-bold cursor-pointer">Cetak</button>
             </div>
          </div>
 
          <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-studelle-emerald/10">
-            <table className="w-full min-w-[800px] md:min-w-0 text-left">
+            <table className="w-full min-w-[700px] md:min-w-0 text-left">
                <thead>
-                  <tr className="border-b border-studelle-emerald/5 text-studelle-emerald/40 text-xs font-bold tracking-widest bg-studelle-emerald/[0.01]">
-                     <th className="px-12 py-8">KODE</th>
-                     <th className="px-12 py-8">NAMA MATKUL</th>
-                     <th className="px-12 py-8 text-center">SKS</th>
-                     <th className="px-12 py-8 text-center uppercase">Jenis</th>
-                     <th className="px-12 py-8">DOSEN</th>
-                     <th className="px-12 py-8 text-right">AKSI</th>
+                  <tr className="border-b border-studelle-emerald/10 text-studelle-emerald/50 text-[10px] font-bold tracking-wider uppercase bg-studelle-emerald/[0.02]">
+                     <th className="px-4 py-3">KODE</th>
+                     <th className="px-4 py-3">NAMA MATKUL</th>
+                     <th className="px-4 py-3 text-center">SKS</th>
+                     <th className="px-4 py-3 text-center">JENIS</th>
+                     <th className="px-4 py-3">DOSEN</th>
+                     <th className="px-4 py-3 text-right">AKSI</th>
                   </tr>
                </thead>
-               <tbody className="divide-y divide-studelle-emerald/5">
+               <tbody className="divide-y divide-studelle-emerald/10">
                   {loading ? (
                     <tr>
-                       <td colSpan={6} className="px-12 py-40 text-center">
-                          <Loader2 size={48} className="animate-spin text-studelle-emerald/20 mx-auto" />
+                       <td colSpan={6} className="px-4 py-16 text-center">
+                          <Loader2 size={32} className="animate-spin text-studelle-emerald/30 mx-auto" />
                        </td>
                     </tr>
                   ) : activeCourses.length > 0 ? (
                     activeCourses.map((course) => (
                       <tr key={course.id} className="hover:bg-studelle-emerald/[0.03] transition-colors group">
-                         <td className="px-12 py-10">
-                            <p className="text-sm font-mono font-bold text-studelle-accent tracking-tighter">{course.code}</p>
-                            <p className="text-[10px] font-medium text-studelle-emerald/40 mt-1">{course.category}</p>
+                         <td className="px-4 py-3">
+                            <p className="text-xs font-mono font-bold text-studelle-accent tracking-tight">{course.code}</p>
+                            <p className="text-[9px] font-medium text-studelle-emerald/50 mt-0.5">{course.category}</p>
                          </td>
-                         <td className="px-12 py-10">
-                            <p className="text-lg font-serif font-bold text-studelle-emerald tracking-tight not-italic">{course.name}</p>
+                         <td className="px-4 py-3">
+                            <p className="text-sm font-serif font-bold text-studelle-emerald tracking-tight not-italic">{course.name}</p>
                           </td>
-                          <td className="px-12 py-10 text-center">
-                             <div className="inline-flex flex-col items-center">
-                                <p className="text-3xl font-serif font-bold text-studelle-emerald leading-none">{course.sks}</p>
-                                <span className="text-[10px] font-bold text-studelle-emerald/30 mt-1">SKS</span>
+                          <td className="px-4 py-3 text-center">
+                             <div className="inline-flex items-center gap-1">
+                                <p className="text-base font-serif font-bold text-studelle-emerald leading-none">{course.sks}</p>
+                                <span className="text-[9px] font-bold text-studelle-emerald/40">SKS</span>
                              </div>
                           </td>
-                         <td className="px-12 py-10 text-center">
+                         <td className="px-4 py-3 text-center">
                             <span className={cn(
-                               "text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest",
-                               course.type === 'Wajib' ? "bg-studelle-emerald/5 text-studelle-emerald/60" : "bg-studelle-gold/10 text-studelle-gold"
+                               "text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider",
+                               course.type === 'Wajib' ? "bg-studelle-emerald/5 text-studelle-emerald/70 border border-studelle-emerald/10" : "bg-studelle-gold/10 text-studelle-gold border border-studelle-gold/20"
                             )}>
                                {course.type || 'Wajib'}
                             </span>
                          </td>
-                         <td className="px-12 py-10">
-                            <p className="text-sm font-serif font-medium text-studelle-emerald/60">{course.lecturer || '-'}</p>
+                         <td className="px-4 py-3">
+                            <p className="text-xs font-serif font-medium text-studelle-emerald/70">{course.lecturer || '-'}</p>
                          </td>
-                         <td className="px-12 py-10 text-right">
-                            <div className="flex justify-end gap-3 transition-all duration-300">
+                         <td className="px-4 py-3 text-right">
+                            <div className="flex justify-end gap-1.5 transition-all duration-300">
                                <button 
                                  onClick={() => handleEdit(course)}
                                  title="Edit Matakuliah"
-                                 className="w-12 h-12 rounded-2xl bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/40 hover:text-studelle-gold hover:bg-white transition-all shadow-sm border border-transparent hover:border-studelle-gold/20"
+                                 className="w-8 h-8 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-studelle-gold hover:bg-white transition-all shadow-xs border border-transparent hover:border-studelle-gold/20 cursor-pointer"
                                >
-                                  <Edit3 size={18} />
+                                  <Edit3 size={14} />
                                </button>
                                <button 
                                  onClick={() => {
                                    handleDelete(course.id);
                                  }}
                                  title="Hapus Matakuliah"
-                                 className="w-12 h-12 rounded-2xl bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/40 hover:text-red-500 hover:bg-white transition-all shadow-sm border border-transparent hover:border-red-100"
+                                 className="w-8 h-8 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-red-500 hover:bg-white transition-all shadow-xs border border-transparent hover:border-red-100 cursor-pointer"
                                >
-                                  <Trash2 size={18} />
+                                  <Trash2 size={14} />
                                </button>
                             </div>
                          </td>
@@ -483,11 +483,11 @@ const Curriculum = () => {
                     ))
                   ) : (
                     <tr>
-                       <td colSpan={6} className="px-12 py-40 text-center space-y-8">
-                          <div className="w-24 h-24 bg-studelle-emerald/5 rounded-[3rem] mx-auto flex items-center justify-center text-studelle-emerald/20 shadow-inner">
-                             <GraduationCap size={48} />
+                       <td colSpan={6} className="px-4 py-16 text-center space-y-3">
+                          <div className="w-16 h-16 bg-studelle-emerald/5 rounded-2xl mx-auto flex items-center justify-center text-studelle-emerald/30 shadow-inner">
+                             <GraduationCap size={32} />
                           </div>
-                          <p className="text-xl font-serif font-medium text-studelle-emerald/40">Belum ada matakuliah yang terdaftar di semester ini.</p>
+                          <p className="text-sm font-serif font-medium text-studelle-emerald/60">Belum ada matakuliah yang terdaftar di semester ini.</p>
                        </td>
                     </tr>
                   )}
@@ -496,23 +496,22 @@ const Curriculum = () => {
          </div>
 
          {activeCourses.length > 0 && (
-            <div className="p-10 bg-studelle-emerald/[0.03] border-t border-studelle-emerald/5 flex justify-center">
-               <div className="flex items-center gap-5 bg-white/80 backdrop-blur-md px-10 py-4 rounded-[2rem] border border-studelle-emerald/10 shadow-2xl">
-                  <p className="text-xs font-bold tracking-widest text-studelle-emerald/40">Akumulasi Bobot</p>
-                  <div className="w-px h-6 bg-studelle-emerald/10" />
-                  <p className="text-4xl font-serif font-bold text-studelle-emerald">{totalSks}<span className="text-sm ml-2 opacity-40">SKS</span></p>
+            <div className="p-3 bg-studelle-emerald/[0.03] border-t border-studelle-emerald/10 flex justify-center">
+               <div className="flex items-center gap-3 bg-white/80 backdrop-blur-md px-6 py-2 rounded-xl border border-studelle-emerald/10 shadow-sm">
+                  <p className="text-[10px] font-bold tracking-wider uppercase text-studelle-emerald/50">Akumulasi Bobot</p>
+                  <div className="w-px h-4 bg-studelle-emerald/10" />
+                  <p className="text-xl font-serif font-bold text-studelle-emerald">{totalSks}<span className="text-xs ml-1 opacity-50 font-normal">SKS</span></p>
                </div>
             </div>
          )}
       </div>
 
-      <footer className="pt-12 border-t border-white/5 text-center">
+      <footer className="pt-8 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20 uppercase">
           MyUT Website — Personal Information Academic System (SIA) © 2026
         </p>
       </footer>
     </div>
-
   );
 };
 

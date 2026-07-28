@@ -328,3 +328,62 @@ export const deleteSubjectMap = async (userId: string, id: string) => {
   }
 };
 
+// UAS Services
+export const addUasSchedule = async (userId: string, data: any) => {
+  const colPath = `users/${userId}/uasSchedules`;
+  try {
+    const newDocRef = doc(collection(db, colPath));
+    await setDoc(newDocRef, {
+      ...data,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    return newDocRef.id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, colPath);
+  }
+};
+
+export const subscribeUasSchedules = (userId: string, callback: (data: any[]) => void) => {
+  const colPath = `users/${userId}/uasSchedules`;
+  const q = query(collection(db, colPath));
+  return onSnapshot(q, (snapshot) => {
+    callback(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+  }, (error) => {
+    handleFirestoreError(error, OperationType.LIST, colPath);
+  });
+};
+
+export const getUasSchedules = async (userId: string) => {
+  const colPath = `users/${userId}/uasSchedules`;
+  try {
+    const q = query(collection(db, colPath));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, colPath);
+  }
+};
+
+export const updateUasSchedule = async (userId: string, id: string, data: any) => {
+  const path = `users/${userId}/uasSchedules/${id}`;
+  try {
+    await updateDoc(doc(db, path), {
+      ...data,
+      updatedAt: serverTimestamp()
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+};
+
+export const deleteUasSchedule = async (userId: string, id: string) => {
+  const path = `users/${userId}/uasSchedules/${id}`;
+  try {
+    await deleteDoc(doc(db, path));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+};
+
+

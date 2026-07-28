@@ -115,11 +115,13 @@ const SubjectMap = () => {
   const [selectedCourseId, setSelectedCourseId] = useState<string>('');
 
   // Combine user custom courses from Firestore with DEFAULT_UT_COURSES
-  const userCourseCodes = new Set(courses.map(c => (c.code || '').toUpperCase()));
-  const defaultCoursesFiltered = DEFAULT_UT_COURSES.filter(dc => !userCourseCodes.has(dc.code.toUpperCase()));
-  const allAvailableCourses = [...courses, ...defaultCoursesFiltered].sort((a, b) => 
-    (a.code || '').localeCompare(b.code || '')
-  );
+  const baseCourses = courses && courses.length > 0 ? courses : DEFAULT_UT_COURSES;
+  const allAvailableCourses = [...baseCourses].sort((a, b) => {
+    const semA = Number(a.semester) || 0;
+    const semB = Number(b.semester) || 0;
+    if (semA !== semB) return semA - semB;
+    return (a.code || a.courseCode || '').localeCompare(b.code || b.courseCode || '');
+  });
 
   useEffect(() => {
     if (userId) {
@@ -278,7 +280,12 @@ const SubjectMap = () => {
         item.courseName?.toLowerCase().includes(q)
       );
     })
-    .sort((a, b) => (a.courseCode || '').localeCompare(b.courseCode || ''));
+    .sort((a, b) => {
+      const semA = Number(a.semester) || 0;
+      const semB = Number(b.semester) || 0;
+      if (semA !== semB) return semA - semB;
+      return (a.courseCode || '').localeCompare(b.courseCode || '');
+    });
 
   // Calculate statistics for active category
   const activeTotalSKS = activeItems.reduce((sum, item) => sum + (Number(item.sks) || 0), 0);
@@ -434,7 +441,12 @@ const SubjectMap = () => {
 
       const itemsToPrint = subjectMaps
         .filter(item => isAll ? true : item.bidangIlmu === categoryTitle)
-        .sort((a, b) => (a.courseCode || '').localeCompare(b.courseCode || ''));
+        .sort((a, b) => {
+          const semA = Number(a.semester) || 0;
+          const semB = Number(b.semester) || 0;
+          if (semA !== semB) return semA - semB;
+          return (a.courseCode || '').localeCompare(b.courseCode || '');
+        });
 
       doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
       doc.setFont("times", "bold");
@@ -454,14 +466,11 @@ const SubjectMap = () => {
         pdfTotalSKS += sksNum;
         pdfTotalMutu += mutuNum;
 
-        const categoryBadges = `${item.categoryBPro || 'Non BPro'} | ${item.courseType || 'Wajib'}`;
-
         return [
           (index + 1).toString(),
           `Smt ${item.semester || 1}`,
           (item.courseCode || '-').toUpperCase(),
           item.courseName || '-',
-          categoryBadges,
           sksNum.toString(),
           item.letterGrade || '-',
           (item.bobot ?? 0).toFixed(2),
@@ -472,7 +481,7 @@ const SubjectMap = () => {
 
       autoTable(doc, {
         startY: tableTitleY + 10,
-        head: [['NO', 'SMT', 'KODE MK', 'NAMA MATAKULIAH', 'KATEGORI', 'SKS', 'NILAI', 'BOBOT', 'MUTU', 'KET']],
+        head: [['NO', 'SMT', 'KODE MK', 'NAMA MATAKULIAH', 'SKS', 'NILAI', 'BOBOT', 'MUTU', 'KET']],
         body: tableBody,
         headStyles: { 
           fillColor: PRIMARY_COLOR as any, 
@@ -501,14 +510,13 @@ const SubjectMap = () => {
         columnStyles: {
           0: { halign: 'center', cellWidth: 10 },
           1: { halign: 'center', cellWidth: 14 },
-          2: { halign: 'center', cellWidth: 22 },
-          3: { halign: 'left', cellWidth: 52 },
-          4: { halign: 'center', cellWidth: 28 },
-          5: { halign: 'center', cellWidth: 12 },
+          2: { halign: 'center', cellWidth: 25 },
+          3: { halign: 'left', cellWidth: 78 },
+          4: { halign: 'center', cellWidth: 12 },
+          5: { halign: 'center', cellWidth: 14 },
           6: { halign: 'center', cellWidth: 14 },
           7: { halign: 'center', cellWidth: 14 },
-          8: { halign: 'center', cellWidth: 14 },
-          9: { halign: 'center', cellWidth: 15 },
+          8: { halign: 'center', cellWidth: 15 },
         },
         margin: { left: 9, right: 9 }
       });
@@ -864,7 +872,7 @@ const SubjectMap = () => {
                   className="studelle-input bg-white text-slate-900 text-xs font-bold cursor-pointer"
                 >
                   {Object.keys(gradeMapping).map(g => (
-                    <option key={g} value={g} className="bg-white text-slate-900 font-medium">{g} (Bobot: {gradeMapping[g]})</option>
+                    <option key={g} value={g} className="bg-white text-slate-900 font-medium">{g}</option>
                   ))}
                 </select>
               </div>
@@ -904,7 +912,7 @@ const SubjectMap = () => {
             <button
               type="submit"
               disabled={submitting || !formData.courseCode || !formData.courseName}
-              className="w-full studelle-btn-primary py-3.5 mt-2 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full bg-[#002347] text-[#F4B41A] hover:bg-[#001933] font-bold text-xs py-3.5 mt-2 flex items-center justify-center gap-2 rounded-xl transition-all cursor-pointer shadow-md disabled:opacity-50"
             >
               <Plus size={16} />
               <span>{editingId ? 'Simpan Perubahan' : 'Tambah ke Peta Bidang Ilmu'}</span>
@@ -926,16 +934,28 @@ const SubjectMap = () => {
                 </p>
               </div>
 
-              {/* Search Box */}
-              <div className="relative w-full sm:w-64">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-studelle-emerald/40" />
-                <input
-                  type="text"
-                  placeholder="Cari Kode / Nama MK..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="studelle-input text-xs pl-8 py-2 bg-studelle-emerald/5 border-studelle-emerald/10"
-                />
+              {/* Actions & Search Box */}
+              <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                <button
+                  onClick={() => handleDownloadPDF(selectedCategory)}
+                  disabled={activeItems.length === 0}
+                  className="bg-[#002347] hover:bg-[#001933] text-white font-bold py-2 px-3.5 rounded-xl text-xs flex items-center gap-2 transition-all cursor-pointer shadow-md shrink-0 disabled:opacity-40"
+                  title={`Cetak PDF ${selectedCategory}`}
+                >
+                  <Printer size={14} />
+                  <span>Cetak PDF</span>
+                </button>
+
+                <div className="relative flex-1 sm:w-60">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-studelle-emerald/40" />
+                  <input
+                    type="text"
+                    placeholder="Cari Kode / Nama MK..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="studelle-input text-xs pl-8 py-2 bg-studelle-emerald/5 border-studelle-emerald/10 w-full"
+                  />
+                </div>
               </div>
             </div>
 

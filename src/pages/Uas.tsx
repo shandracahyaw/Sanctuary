@@ -1,0 +1,535 @@
+import React, { useState, useEffect } from 'react';
+import { PageHeader } from '@/src/components/ui/PageHeader';
+import { Plus, Printer, Calendar, Clock, MapPin, BookOpen, Edit3, Trash2, Loader2, FileSpreadsheet, CheckCircle2 } from 'lucide-react';
+import { cn } from '@/src/lib/utils';
+import { useAuth } from '@/src/contexts/AuthContext';
+import { addUasSchedule, subscribeUasSchedules, updateUasSchedule, deleteUasSchedule } from '@/src/services/firestoreService';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+const Uas = () => {
+  const { profile, user, userId } = useAuth();
+  const [activeSem, setActiveSem] = useState<number>(4);
+  const [schedules, setSchedules] = useState<any[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  const semesters = [4, 5, 6, 7, 8];
+
+  const sessionTimeMap: Record<string, string> = {
+    'Sesi 1': '08.00 - 09.30 WITA',
+    'Sesi 2': '09.45 - 11.15 WITA',
+    'Sesi 3': '11.30 - 13.00 WITA',
+    'Sesi 4': '13.45 - 15.15 WITA',
+    'Sesi 5': '15.30 - 17.00 WITA',
+  };
+
+  const [formData, setFormData] = useState({
+    date: new Date().toISOString().split('T')[0],
+    session: 'Sesi 1',
+    time: sessionTimeMap['Sesi 1'],
+    location: '',
+    courseCode: '',
+    courseName: '',
+    totalQuestions: 40,
+    correctCount: 0,
+  });
+
+  useEffect(() => {
+    if (!userId) return;
+    setLoading(true);
+    const unsubscribe = subscribeUasSchedules(userId, (data) => {
+      setSchedules(data || []);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, [userId]);
+
+  const handleSessionChange = (selectedSession: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      session: selectedSession,
+      time: sessionTimeMap[selectedSession] || '08.00 - 09.30 WITA',
+    }));
+  };
+
+  const resetForm = () => {
+    setEditingId(null);
+    setFormData({
+      date: new Date().toISOString().split('T')[0],
+      session: 'Sesi 1',
+      time: sessionTimeMap['Sesi 1'],
+      location: '',
+      courseCode: '',
+      courseName: '',
+      totalQuestions: 40,
+      correctCount: 0,
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userId) return;
+    if (!formData.courseName || !formData.courseCode) {
+      alert('Mohon isi kode dan nama matakuliah.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const payload = {
+        semester: activeSem,
+        date: formData.date,
+        session: formData.session,
+        time: formData.time,
+        location: formData.location || '-',
+        courseCode: formData.courseCode.toUpperCase(),
+        courseName: formData.courseName,
+        totalQuestions: Number(formData.totalQuestions),
+        correctCount: Number(formData.correctCount),
+      };
+
+      if (editingId) {
+        await updateUasSchedule(userId, editingId, payload);
+      } else {
+        await addUasSchedule(userId, payload);
+      }
+      resetForm();
+    } catch (err) {
+      console.error('Error saving UAS schedule:', err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleEdit = (item: any) => {
+    setEditingId(item.id);
+    setFormData({
+      date: item.date || new Date().toISOString().split('T')[0],
+      session: item.session || 'Sesi 1',
+      time: item.time || sessionTimeMap['Sesi 1'],
+      location: item.location || '',
+      courseCode: item.courseCode || '',
+      courseName: item.courseName || '',
+      totalQuestions: item.totalQuestions || 40,
+      correctCount: item.correctCount || 0,
+    });
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!userId) return;
+    if (confirm('Apakah anda yakin ingin menghapus jadwal & hasil UAS ini?')) {
+      try {
+        await deleteUasSchedule(userId, id);
+      } catch (err) {
+        console.error('Error deleting UAS schedule:', err);
+      }
+    }
+  };
+
+  const currentSchedules = schedules.filter((s) => Number(s.semester) === activeSem);
+
+  const handleDownloadPDF = async () => {
+    try {
+      const doc = new jsPDF();
+      const PRIMARY_COLOR = [0, 35, 71];
+      const TEXT_DARK = [20, 20, 20];
+
+      // Header Bar
+      doc.setFillColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
+      doc.rect(0, 0, 210, 38, 'F');
+      doc.setTextColor(255, 209, 0);
+      doc.setFont('times', 'bold');
+      doc.setFontSize(20);
+      doc.text('INDONESIA OPEN UNIVERSITY', 105, 18, { align: 'center' });
+      doc.setFontSize(8);
+      doc.text('Personal Information System Academic (SIA) - Transferred from MyUT Website', 105, 28, { align: 'center' });
+
+      // Student Identity
+      const titleText = 'JADWAL & HASIL UJIAN AKHIR SEMESTER (UAS)';
+      const titleY = 52;
+      doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
+      doc.setFont('times', 'bold');
+      doc.setFontSize(12);
+      doc.text(titleText, 14, titleY);
+
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+      doc.text(`Nama: ${(profile?.displayName || user?.displayName || '-').toUpperCase()}`, 14, titleY + 8);
+      doc.text(`NIM: ${profile?.nim || '-'}`, 14, titleY + 14);
+      doc.text(`Semester: ${activeSem}`, 120, titleY + 8);
+      doc.text(`UPBJJ-UT: MAKASSAR`, 120, titleY + 14);
+
+      // Table
+      const tableBody = currentSchedules.map((item, index) => {
+        const total = item.totalQuestions || 40;
+        const correct = item.correctCount || 0;
+        const percentage = total > 0 ? Math.round((correct / total) * 100) : 0;
+        return [
+          (index + 1).toString(),
+          item.date || '-',
+          item.session || '-',
+          item.time || '-',
+          item.location || '-',
+          item.courseCode || '-',
+          item.courseName || '-',
+          total.toString(),
+          `${correct} / ${total} (${percentage}%)`
+        ];
+      });
+
+      autoTable(doc, {
+        startY: titleY + 20,
+        head: [['NO', 'TANGGAL', 'SESI', 'WAKTU', 'LOKASI', 'KODE MK', 'NAMA MATAKULIAH', 'SOAL', 'HASIL']],
+        body: tableBody,
+        headStyles: {
+          fillColor: PRIMARY_COLOR as any,
+          textColor: [255, 255, 255],
+          fontSize: 8,
+          fontStyle: 'bold',
+          halign: 'center'
+        },
+        bodyStyles: {
+          fontSize: 8,
+          textColor: TEXT_DARK as any
+        },
+        columnStyles: {
+          0: { halign: 'center', cellWidth: 10 },
+          1: { halign: 'center', cellWidth: 22 },
+          2: { halign: 'center', cellWidth: 16 },
+          3: { halign: 'center', cellWidth: 28 },
+          4: { halign: 'left', cellWidth: 24 },
+          5: { halign: 'center', cellWidth: 20 },
+          6: { halign: 'left', cellWidth: 42 },
+          7: { halign: 'center', cellWidth: 12 },
+          8: { halign: 'center', cellWidth: 22 },
+        },
+        margin: { left: 7, right: 7 }
+      });
+
+      // Footer
+      const finalY = (doc as any).lastAutoTable?.finalY || 120;
+      doc.setFontSize(8);
+      doc.setTextColor(100, 100, 100);
+      doc.text(`Dokumen resmi ini dicetak secara digital pada ${new Date().toLocaleDateString('id-ID')}`, 14, finalY + 15);
+
+      doc.save(`MyUT_UAS_Semester_${activeSem}_${(profile?.displayName || 'Mahasiswa').replace(/\s+/g, '_')}.pdf`);
+    } catch (err) {
+      console.error('PDF generation error:', err);
+    }
+  };
+
+  return (
+    <div className="space-y-6 pb-16 pt-4">
+      <PageHeader title="Jadwal & Hasil UAS" showStatus />
+
+      {/* Semester Selection Tabs (Only 4-8) */}
+      <div className="bg-studelle-emerald p-1.5 rounded-2xl border border-white/10 shadow-xl">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 w-full p-0.5">
+          {semesters.map((sem) => (
+            <button
+              key={sem}
+              onClick={() => {
+                setActiveSem(sem);
+                resetForm();
+              }}
+              className={cn(
+                "w-full py-2.5 px-2 rounded-xl text-xs font-bold tracking-wider text-center transition-all duration-200 cursor-pointer",
+                activeSem === sem
+                  ? "bg-studelle-accent text-white shadow-md scale-[1.02]"
+                  : "text-white/40 hover:text-white/80 hover:bg-white/5"
+              )}
+            >
+              Semester {sem}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Input Form Card */}
+      <div className="studelle-card p-5 md:p-6 space-y-4 shadow-xl">
+        <div className="flex items-center gap-3 border-b border-studelle-emerald/10 pb-3">
+          <div className="w-10 h-10 bg-studelle-emerald text-white rounded-xl flex items-center justify-center shadow-md shrink-0">
+            <Plus size={20} />
+          </div>
+          <div>
+            <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">
+              {editingId ? 'Edit Schedule & Hasil UAS' : 'Tambah Schedule & Hasil UAS'}
+            </h3>
+            <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
+              Khusus Semester {activeSem} — Input detail ujian dan perolehan jawaban benar
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          {/* Tanggal */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Tanggal Ujian</label>
+            <input
+              type="date"
+              value={formData.date}
+              onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+              className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10 w-full"
+            />
+          </div>
+
+          {/* Sesi */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Sesi Ujian</label>
+            <select
+              value={formData.session}
+              onChange={(e) => handleSessionChange(e.target.value)}
+              className="studelle-input text-xs py-2 appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/10 w-full"
+            >
+              <option value="Sesi 1">Sesi 1</option>
+              <option value="Sesi 2">Sesi 2</option>
+              <option value="Sesi 3">Sesi 3</option>
+              <option value="Sesi 4">Sesi 4</option>
+              <option value="Sesi 5">Sesi 5</option>
+            </select>
+          </div>
+
+          {/* Waktu (Auto filled) */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Waktu (Otomatis)</label>
+            <input
+              type="text"
+              value={formData.time}
+              readOnly
+              className="studelle-input text-xs py-2 bg-studelle-emerald/5 border-studelle-emerald/10 text-studelle-emerald font-semibold w-full cursor-not-allowed"
+            />
+          </div>
+
+          {/* Lokasi */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Lokasi Ujian</label>
+            <input
+              type="text"
+              value={formData.location}
+              onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+              placeholder="Contoh: SMPN 1 Makassar / Ruang 201"
+              className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10 w-full"
+            />
+          </div>
+
+          {/* Kode Matkul */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Kode Matakuliah</label>
+            <input
+              type="text"
+              value={formData.courseCode}
+              onChange={(e) => setFormData({ ...formData, courseCode: e.target.value })}
+              placeholder="Contoh: EKMA4116"
+              className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10 w-full font-mono uppercase"
+            />
+          </div>
+
+          {/* Matkul */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Nama Matakuliah</label>
+            <input
+              type="text"
+              value={formData.courseName}
+              onChange={(e) => setFormData({ ...formData, courseName: e.target.value })}
+              placeholder="Contoh: Manajemen Keuangan"
+              className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10 w-full font-serif font-bold not-italic"
+            />
+          </div>
+
+          {/* Jumlah Soal */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Jumlah Soal</label>
+            <select
+              value={formData.totalQuestions}
+              onChange={(e) => setFormData({ ...formData, totalQuestions: parseInt(e.target.value, 10) })}
+              className="studelle-input text-xs py-2 appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/10 w-full"
+            >
+              {[30, 35, 40, 45, 50].map((q) => (
+                <option key={q} value={q}>
+                  {q} Soal
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Hasil (Manual Correct Answers) */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Hasil (Jawaban Benar)</label>
+            <input
+              type="number"
+              min={0}
+              max={formData.totalQuestions}
+              value={formData.correctCount}
+              onChange={(e) => setFormData({ ...formData, correctCount: Math.min(formData.totalQuestions, Math.max(0, parseInt(e.target.value || '0', 10))) })}
+              placeholder={`Maks ${formData.totalQuestions}`}
+              className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10 w-full font-bold text-studelle-emerald"
+            />
+          </div>
+
+          <div className="lg:col-span-4 flex items-center justify-end gap-3 pt-1">
+            {editingId && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="text-xs font-bold text-studelle-emerald/60 hover:text-studelle-emerald uppercase tracking-wider px-3 py-2 cursor-pointer"
+              >
+                Batal Edit
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="studelle-button h-10 px-6 text-xs font-bold w-full sm:w-auto cursor-pointer"
+            >
+              {submitting ? <Loader2 size={18} className="animate-spin" /> : editingId ? 'Perbarui Jadwal UAS' : 'Simpan Jadwal UAS'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Table Card */}
+      <div className="studelle-card shadow-xl overflow-hidden">
+        <div className="p-4 md:p-5 bg-studelle-emerald/[0.02] border-b border-studelle-emerald/10 flex flex-col md:flex-row justify-between md:items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-studelle-emerald/5 rounded-xl flex items-center justify-center text-studelle-emerald shadow-inner shrink-0">
+              <Calendar size={20} />
+            </div>
+            <div>
+              <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">Jadwal UAS Semester {activeSem}</h3>
+              <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
+                Daftar Matakuliah & Perolehan Nilai Hasil Ujian
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              onClick={handleDownloadPDF}
+              disabled={currentSchedules.length === 0}
+              className="bg-[#002347] hover:bg-[#001933] text-white font-bold py-2 px-3.5 rounded-xl text-xs flex items-center gap-2 transition-all cursor-pointer shadow-md disabled:opacity-40"
+              title="Cetak PDF UAS Semester Ini"
+            >
+              <Printer size={14} />
+              <span>Cetak PDF</span>
+            </button>
+
+            <div className="bg-studelle-emerald text-white px-3 py-2 rounded-xl text-xs font-bold tracking-wider">
+              {currentSchedules.length} Matkul Ujian
+            </div>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[800px] text-left">
+            <thead>
+              <tr className="border-b border-studelle-emerald/10 text-studelle-emerald/50 text-[10px] font-bold tracking-wider uppercase bg-studelle-emerald/[0.02]">
+                <th className="px-4 py-3">TANGGAL</th>
+                <th className="px-4 py-3 text-center">SESI</th>
+                <th className="px-4 py-3 text-center">WAKTU</th>
+                <th className="px-4 py-3">LOKASI</th>
+                <th className="px-4 py-3">KODE MK</th>
+                <th className="px-4 py-3">MATAKULIAH</th>
+                <th className="px-4 py-3 text-center">JUMLAH SOAL</th>
+                <th className="px-4 py-3 text-center">HASIL</th>
+                <th className="px-4 py-3 text-right">AKSI</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-studelle-emerald/10">
+              {loading ? (
+                <tr>
+                  <td colSpan={9} className="px-4 py-16 text-center">
+                    <Loader2 size={32} className="animate-spin text-studelle-emerald/30 mx-auto" />
+                  </td>
+                </tr>
+              ) : currentSchedules.length > 0 ? (
+                currentSchedules.map((item) => {
+                  const total = item.totalQuestions || 40;
+                  const correct = item.correctCount || 0;
+                  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+                  return (
+                    <tr key={item.id} className="hover:bg-studelle-emerald/[0.03] transition-colors">
+                      <td className="px-4 py-3">
+                        <p className="text-xs font-bold text-studelle-emerald">{item.date || '-'}</p>
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-studelle-emerald/10 text-studelle-emerald">
+                          {item.session || '-'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <p className="text-[11px] font-mono text-studelle-emerald/80">{item.time || '-'}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="text-xs font-medium text-studelle-emerald/80">{item.location || '-'}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-xs font-mono font-bold text-studelle-accent">{item.courseCode || '-'}</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="text-xs font-serif font-bold text-studelle-emerald">{item.courseName || '-'}</p>
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <span className="text-xs font-mono font-bold text-studelle-emerald/70">{total} Soal</span>
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
+                          <span className="text-xs font-bold font-mono">
+                            {correct} / {total}
+                          </span>
+                          <span className="text-[10px] font-extrabold text-amber-700 bg-amber-200/60 px-1.5 py-0.2 rounded">
+                            {pct}%
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            onClick={() => handleEdit(item)}
+                            title="Edit Jadwal UAS"
+                            className="w-8 h-8 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-studelle-gold hover:bg-white transition-all border border-transparent hover:border-studelle-gold/20 cursor-pointer"
+                          >
+                            <Edit3 size={14} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(item.id)}
+                            title="Hapus Jadwal UAS"
+                            className="w-8 h-8 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-red-500 hover:bg-white transition-all border border-transparent hover:border-red-100 cursor-pointer"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={9} className="px-4 py-16 text-center space-y-2">
+                    <div className="w-12 h-12 bg-studelle-emerald/5 rounded-2xl mx-auto flex items-center justify-center text-studelle-emerald/30 shadow-inner">
+                      <Calendar size={24} />
+                    </div>
+                    <p className="text-xs font-serif font-medium text-studelle-emerald/60">
+                      Belum ada jadwal & hasil UAS terdaftar di Semester {activeSem}.
+                    </p>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <footer className="pt-6 border-t border-white/5 text-center">
+        <p className="text-[11px] font-medium tracking-[0.1em] text-white/20 uppercase">
+          MyUT Website — Personal Information Academic System (SIA) © 2026
+        </p>
+      </footer>
+    </div>
+  );
+};
+
+export default Uas;

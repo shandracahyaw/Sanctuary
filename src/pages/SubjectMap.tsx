@@ -53,22 +53,27 @@ export const DEFAULT_UT_COURSES = [
   { id: 'ut-mata4101', code: 'MATA4101', name: 'Pengantar Matematika', sks: 3, semester: 2, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Matematika & Statistika' },
   { id: 'ut-msim4203', code: 'MSIM4203', name: 'Sistem Operasi', sks: 3, semester: 2, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Infrastruktur Jaringan & Keamanan TI' },
   { id: 'ut-sata4121', code: 'SATA4121', name: 'Metode Statistik', sks: 3, semester: 2, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Matematika & Statistika' },
+  { id: 'ut-sata4122', code: 'SATA4122', name: 'Aljabar Linear Elementer', sks: 3, semester: 2, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Matematika & Statistika' },
 
   // Semester 3
-  { id: 'ut-msim4301', code: 'MSIM4301', name: 'Analisis dan Perancangan Sistem', sks: 3, semester: 3, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Pengembangan Sistem Informasi' },
   { id: 'ut-msim4302', code: 'MSIM4302', name: 'Jaringan Komputer', sks: 3, semester: 3, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Infrastruktur Jaringan & Keamanan TI' },
   { id: 'ut-msim4303', code: 'MSIM4303', name: 'Pemrograman Web', sks: 3, semester: 3, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Pemrograman dan Komputasi' },
   { id: 'ut-msim4304', code: 'MSIM4304', name: 'Interaksi Manusia dan Komputer', sks: 3, semester: 3, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Pengembangan Sistem Informasi' },
 
   // Semester 4
+  { id: 'ut-msim4301', code: 'MSIM4301', name: 'Analisis dan Perancangan Sistem', sks: 3, semester: 4, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Pengembangan Sistem Informasi' },
   { id: 'ut-msim4401', code: 'MSIM4401', name: 'Rekayasa Perangkat Lunak', sks: 3, semester: 4, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Pengembangan Sistem Informasi' },
   { id: 'ut-msim4402', code: 'MSIM4402', name: 'Keamanan Sistem Informasi', sks: 3, semester: 4, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Infrastruktur Jaringan & Keamanan TI' },
   { id: 'ut-msim4403', code: 'MSIM4403', name: 'Kecerdasan Buatan', sks: 3, semester: 4, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Data Science & Analytics' },
   { id: 'ut-msim4404', code: 'MSIM4404', name: 'Tata Kelola Teknologi Informasi', sks: 3, semester: 4, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Bisnis, Manajemen & IT Governance' },
+  { id: 'ut-mata4110', code: 'MATA4110', name: 'Kalkulus Diferensial', sks: 3, semester: 4, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Matematika & Statistika' },
+  { id: 'ut-ekma4111', code: 'EKMA4111', name: 'Pengantar Bisnis dan Manajemen', sks: 3, semester: 4, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Bisnis, Manajemen & IT Governance' },
 
   // Semester 5 & 6
   { id: 'ut-msim4405', code: 'MSIM4405', name: 'Data Science dan Analitika Terapan', sks: 3, semester: 5, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Data Science & Analytics' },
   { id: 'ut-msim4406', code: 'MSIM4406', name: 'Manajemen Proyek Sistem Informasi', sks: 3, semester: 5, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Bisnis, Manajemen & IT Governance' },
+  { id: 'ut-sata4122-rev', code: 'SATA4122-R', name: 'Aljabar Linear Elementer (Revisi)', sks: 3, semester: 5, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Matematika & Statistika', isRevisi: true },
+  { id: 'ut-msim4301-rev', code: 'MSIM4301-R', name: 'Analisis dan Perancangan Sistem (Revisi)', sks: 3, semester: 5, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Pengembangan Sistem Informasi', isRevisi: true },
   { id: 'ut-msim4407', code: 'MSIM4407', name: 'Sistem Pendukung Keputusan', sks: 3, semester: 6, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Data Science & Analytics' },
   { id: 'ut-msim4408', code: 'MSIM4408', name: 'Enterprise Resource Planning (ERP)', sks: 3, semester: 6, category: 'Non BPro', type: 'Wajib', bidangIlmu: 'Matakuliah Bisnis, Manajemen & IT Governance' },
 

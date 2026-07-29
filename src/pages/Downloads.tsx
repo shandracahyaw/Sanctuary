@@ -302,8 +302,8 @@ const Downloads = () => {
         doc.rect(7, tableTitleY - 8, 196, (finalTableY + 5) - (tableTitleY - 8), 'S');
         
       } else if (type === 'ARSIP_02') {
-        // 2. Evaluasi Sesi
-        drawHeader("LAPORAN CAPAIAN EVALUASI SESI TUTON");
+        // 2. Evaluasi Tuton
+        drawHeader("LAPORAN CAPAIAN EVALUASI TUTON");
         const courses = (await getCourses(userId)) as any[] || [];
         const semCourses = (courses || [])
           .filter(c => c.semester === sem)
@@ -319,7 +319,7 @@ const Downloads = () => {
             const course = semCourses[i];
             if (i > 0) doc.addPage();
             
-            drawHeader("LAPORAN CAPAIAN EVALUASI SESI TUTON");
+            drawHeader("LAPORAN CAPAIAN EVALUASI TUTON");
             const nextY = drawIdentity(sem);
 
             const evaluations = await getEvaluationsOnce(userId, course.id) || [];
@@ -329,6 +329,21 @@ const Downloads = () => {
             const getScoreFromList = (list: any[], sess: number, t: string) => {
               const item = list.find(e => e.session === sess && e.type === t);
               return item ? item.score : 0;
+            };
+
+            const isTutonAvail = (s: number, sm: number, bpro: boolean, courseName: string) => {
+              if (bpro) return false;
+              const norm = (courseName || '').toLowerCase().trim();
+              if (norm.includes('kalkulus diferensial') || norm.includes('pengantar bisnis')) {
+                return [1, 2, 3, 4, 5, 6, 7, 8].includes(s);
+              }
+              const isRevisi = norm.includes('revisi') || norm.includes('diulang') || norm.includes('(r)');
+              const isRetake = (norm.includes('aljabar linear') || norm.includes('analisis dan perancangan')) && (sm >= 4 || isRevisi);
+              const isPancasila = norm.includes('pancasila');
+              if (sm >= 4 || isRevisi || isRetake || isPancasila) {
+                return [1, 2, 4, 6, 8].includes(s);
+              }
+              return [1, 2, 3, 4, 5, 6, 7, 8].includes(s);
             };
 
             const calculateSessionAccumulation = (sessionNum: number) => {
@@ -341,20 +356,17 @@ const Downloads = () => {
                 const tut = getScoreFromList(evaluations, sessionNum, 'Tuton');
                 const tmk = getScoreFromList(evaluations, sessionNum, 'TMK');
 
-                const isTutonAvail = (s: number, sm: number, bpro: boolean) => {
-                  if (bpro) return false;
-                  if (sm >= 1 && sm <= 3) return [1, 2, 3, 4, 5, 6, 7, 8].includes(s);
-                  if (sm >= 4 && sm <= 8) return [1, 2, 4, 6, 8].includes(s);
-                  return false;
-                };
                 const isTMKAvail = (s: number) => [3, 5, 7].includes(s);
 
-                const isKeh = isTutonAvail(sessionNum, sem, isBPro);
-                const isTut = isTutonAvail(sessionNum, sem, isBPro);
+                const isKeh = isTutonAvail(sessionNum, sem, isBPro, course.name);
+                const isTut = isTutonAvail(sessionNum, sem, isBPro, course.name);
                 const isTmk = isTMKAvail(sessionNum);
 
-                const numKeh = (sem >= 1 && sem <= 3) ? 8 : 5;
-                const numTut = (sem >= 1 && sem <= 3) ? 8 : 5;
+                const activeKehSessions = [1, 2, 3, 4, 5, 6, 7, 8].filter(s => isTutonAvail(s, sem, isBPro, course.name));
+                const activeTutSessions = [1, 2, 3, 4, 5, 6, 7, 8].filter(s => isTutonAvail(s, sem, isBPro, course.name));
+
+                const numKeh = activeKehSessions.length || 8;
+                const numTut = activeTutSessions.length || 8;
                 const numTmk = 3;
 
                 let contrib = 0;
@@ -372,8 +384,8 @@ const Downloads = () => {
                 const tmkSum = tmkSessions.reduce((sum, s) => sum + getScoreFromList(evaluations, s, 'TMK'), 0);
                 return tmkSum / 3;
               } else {
-                const kehSessions = (sem >= 1 && sem <= 3) ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 4, 6, 8];
-                const tutSessions = (sem >= 1 && sem <= 3) ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 4, 6, 8];
+                const kehSessions = [1, 2, 3, 4, 5, 6, 7, 8].filter(s => isTutonAvail(s, sem, isBPro, course.name));
+                const tutSessions = [1, 2, 3, 4, 5, 6, 7, 8].filter(s => isTutonAvail(s, sem, isBPro, course.name));
                 const tmkSessions = [3, 5, 7];
 
                 const kehSum = kehSessions.reduce((sum, s) => sum + getScoreFromList(evaluations, s, 'Kehadiran'), 0);
@@ -861,7 +873,7 @@ const Downloads = () => {
   // Sorted items matching exact navbar order
   const archiveItems = [
     { icon: BookOpen, title: 'Daftar Kurikulum', cat: 'ARSIP_01', accent: 'text-studelle-emerald', semesters: [1,2,3,4,5,6,7,8] },
-    { icon: ClipboardCheck, title: 'Evaluasi Sesi', cat: 'ARSIP_02', accent: 'text-studelle-accent', semesters: [1,2,3,4,5,6,7,8] },
+    { icon: ClipboardCheck, title: 'Evaluasi Tuton', cat: 'ARSIP_02', accent: 'text-studelle-accent', semesters: [1,2,3,4,5,6,7,8] },
     { icon: CalendarCheck, title: 'Jadwal & Hasil UAS', cat: 'ARSIP_03', accent: 'text-amber-600', semesters: [1,2,3,4,5,6,7,8] },
     { icon: FileSpreadsheet, title: 'Kartu Hasil Studi', cat: 'ARSIP_04', accent: 'text-studelle-gold', semesters: [1,2,3,4,5,6,7,8] },
     { icon: Layers, title: 'Peta Bidang Ilmu', cat: 'ARSIP_05', accent: 'text-studelle-emerald', semesters: [] },

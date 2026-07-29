@@ -549,7 +549,14 @@ const Transcript = () => {
                               <p className="text-xs font-bold text-studelle-emerald/70 uppercase">{grade.courseCode || '-'}</p>
                            </td>
                            <td className="px-4 py-3">
-                              <p className="text-xs font-serif font-bold text-studelle-emerald">{grade.courseName}</p>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <p className="text-xs font-serif font-bold text-studelle-emerald">{grade.courseName}</p>
+                                {(grade.courseName?.toLowerCase().includes('revisi') || grade.isRevisi) && (
+                                  <span className="text-[9px] font-sans font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 uppercase tracking-tight">
+                                    Versi Revisi
+                                  </span>
+                                )}
+                              </div>
                               {isEditing ? (
                                 <div className="flex items-center gap-2 mt-1">
                                   <span className="text-[10px] font-bold text-studelle-emerald/50 uppercase">Sem:</span>

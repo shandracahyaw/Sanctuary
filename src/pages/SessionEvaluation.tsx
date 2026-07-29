@@ -80,8 +80,23 @@ const SessionEvaluation = () => {
   const courseCategory = selectedCourse?.category || 'Non BPro';
   const isBPro = courseCategory === 'BPro';
 
-  const isTutonAvailable = (session: number, sem: number = activeSem, currentIsBPro: boolean = isBPro) => {
+  const isTutonAvailable = (session: number, sem: number = activeSem, currentIsBPro: boolean = isBPro, courseName: string = selectedCourse?.name || '') => {
     if (currentIsBPro) return false;
+    
+    const norm = (courseName || '').toLowerCase().trim();
+    // Exception courses: always full S1-S8
+    if (norm.includes('kalkulus diferensial') || norm.includes('pengantar bisnis')) {
+      return [1, 2, 3, 4, 5, 6, 7, 8].includes(session);
+    }
+
+    const isRevisi = norm.includes('revisi') || norm.includes('diulang') || norm.includes('(r)');
+    const isRetake = (norm.includes('aljabar linear') || norm.includes('analisis dan perancangan')) && (sem >= 4 || isRevisi);
+    const isPancasila = norm.includes('pancasila');
+
+    if (sem >= 4 || isRevisi || isRetake || isPancasila) {
+      return [1, 2, 4, 6, 8].includes(session);
+    }
+
     return [1, 2, 3, 4, 5, 6, 7, 8].includes(session);
   };
 
@@ -89,8 +104,8 @@ const SessionEvaluation = () => {
     return [3, 5, 7].includes(session);
   };
 
-  const isKehadiranAvailable = (session: number, sem: number = activeSem, currentIsBPro: boolean = isBPro) => {
-    return isTutonAvailable(session, sem, currentIsBPro);
+  const isKehadiranAvailable = (session: number, sem: number = activeSem, currentIsBPro: boolean = isBPro, courseName: string = selectedCourse?.name || '') => {
+    return isTutonAvailable(session, sem, currentIsBPro, courseName);
   };
 
   const getScoreFromList = (list: any[], session: number, type: string) => {
@@ -98,7 +113,7 @@ const SessionEvaluation = () => {
     return item ? item.score : 0;
   };
 
-  const calculateGrandTotal = (evalsList: any[], sem: number, category: string) => {
+  const calculateGrandTotal = (evalsList: any[], sem: number, category: string, courseName: string = '') => {
     const currentIsBPro = category === 'BPro';
     
     if (currentIsBPro) {
@@ -106,8 +121,8 @@ const SessionEvaluation = () => {
       const tmkSum = tmkSessions.reduce((sum, s) => sum + getScoreFromList(evalsList, s, 'TMK'), 0);
       return tmkSum / 3;
     } else {
-      const kehSessions = [1, 2, 3, 4, 5, 6, 7, 8];
-      const tutSessions = [1, 2, 3, 4, 5, 6, 7, 8];
+      const kehSessions = [1, 2, 3, 4, 5, 6, 7, 8].filter(s => isKehadiranAvailable(s, sem, currentIsBPro, courseName));
+      const tutSessions = [1, 2, 3, 4, 5, 6, 7, 8].filter(s => isTutonAvailable(s, sem, currentIsBPro, courseName));
       const tmkSessions = [3, 5, 7];
 
       const kehSum = kehSessions.reduce((sum, s) => sum + getScoreFromList(evalsList, s, 'Kehadiran'), 0);
@@ -122,10 +137,10 @@ const SessionEvaluation = () => {
     }
   };
 
-  const selectedCourseAvg = calculateGrandTotal(evaluations, activeSem, courseCategory);
+  const selectedCourseAvg = calculateGrandTotal(evaluations, activeSem, courseCategory, selectedCourse?.name || '');
   
   const semesterAverage = activeCourses.length > 0 
-    ? activeCourses.reduce((sum, c) => sum + calculateGrandTotal(semesterEvals[c.id] || [], activeSem, c.category || ''), 0) / activeCourses.length
+    ? activeCourses.reduce((sum, c) => sum + calculateGrandTotal(semesterEvals[c.id] || [], activeSem, c.category || '', c.name || ''), 0) / activeCourses.length
     : 0;
 
   const sessions = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -140,12 +155,15 @@ const SessionEvaluation = () => {
       const tut = getScoreFromList(evaluations, session, 'Tuton');
       const tmk = getScoreFromList(evaluations, session, 'TMK');
 
-      const isKeh = isKehadiranAvailable(session);
-      const isTut = isTutonAvailable(session);
+      const isKeh = isKehadiranAvailable(session, activeSem, isBPro, selectedCourse?.name || '');
+      const isTut = isTutonAvailable(session, activeSem, isBPro, selectedCourse?.name || '');
       const isTmk = isTMKAvailable(session);
 
-      const numKeh = (activeSem >= 1 && activeSem <= 3) ? 8 : 5;
-      const numTut = (activeSem >= 1 && activeSem <= 3) ? 8 : 5;
+      const kehSessions = [1, 2, 3, 4, 5, 6, 7, 8].filter(s => isKehadiranAvailable(s, activeSem, isBPro, selectedCourse?.name || ''));
+      const tutSessions = [1, 2, 3, 4, 5, 6, 7, 8].filter(s => isTutonAvailable(s, activeSem, isBPro, selectedCourse?.name || ''));
+
+      const numKeh = kehSessions.length || 8;
+      const numTut = tutSessions.length || 8;
       const numTmk = 3;
 
       let contrib = 0;
@@ -157,7 +175,7 @@ const SessionEvaluation = () => {
     }
   };
 
-  const grandTotal = calculateGrandTotal(evaluations, activeSem, courseCategory);
+  const grandTotal = calculateGrandTotal(evaluations, activeSem, courseCategory, selectedCourse?.name || '');
 
   const handleDownloadPDF = async () => {
     if (!selectedCourse || !userId) return;
@@ -577,7 +595,7 @@ const SessionEvaluation = () => {
                          setFormData({...formData, score: isNaN(parsed) ? '' : Math.min(100, Math.max(0, parsed))});
                        }
                      }}
-                     className="studelle-input bg-white border-studelle-emerald/10 text-xs h-10 py-2 px-3 font-mono"
+                     className="studelle-input bg-white border-studelle-emerald/10 text-base sm:text-lg font-bold h-10 py-2 px-3 text-slate-900 shadow-sm"
                    />
                 </FieldGroup>
 
@@ -672,18 +690,18 @@ const SessionEvaluation = () => {
                                />
 
                                <td className={cn(
-                                  "px-10 py-8 text-center border-l border-studelle-emerald/5",
+                                  "px-4 py-3 text-center border-l border-studelle-emerald/5",
                                   (isBPro && !availableTMK) ? "bg-yellow-200/90 dark:bg-yellow-300/80" : "bg-studelle-gold/5"
                                )}>
                                   <span className={cn(
-                                    "text-lg font-mono font-bold",
+                                    "text-base sm:text-lg font-serif font-bold tracking-tight",
                                     sessAccum > 0 ? "text-studelle-accent" : "text-studelle-emerald/20"
                                   )}>
                                     {(isBPro && !availableTMK) ? '' : (sessAccum > 0 ? sessAccum.toFixed(1) : '-')}
                                   </span>
                                </td>
 
-                               <td className="px-10 py-8 text-right border-l border-studelle-emerald/5">
+                               <td className="px-4 py-3 text-right border-l border-studelle-emerald/5">
                                   <div className="flex justify-end gap-2 transition-opacity">
                                      <button 
                                        onClick={() => {
@@ -767,7 +785,7 @@ const ScoreCell = ({ available, scoreObj, onEdit, isEditing, editValue, onEditVa
                   onEditValueChange(isNaN(parsed) ? '' : Math.min(100, Math.max(0, parsed)));
                 }
               }} 
-              className="w-16 h-8 studelle-input text-center p-0 text-xs font-mono" 
+              className="w-20 h-9 studelle-input text-center p-1 text-base sm:text-lg font-serif font-bold text-slate-900 border-studelle-emerald/20 shadow-sm" 
               autoFocus 
             />
             <button onClick={onSave} className="text-green-500 hover:scale-110"><Check size={16} /></button>
@@ -778,9 +796,9 @@ const ScoreCell = ({ available, scoreObj, onEdit, isEditing, editValue, onEditVa
   }
   return (
     <td className="px-4 py-3 text-center cursor-pointer group/cell border-l border-studelle-emerald/5" onClick={onEdit}>
-       <div className="flex items-center justify-center gap-2">
-          <span className={cn("text-xs font-mono font-bold", scoreObj.score !== null ? "text-studelle-emerald" : "text-studelle-emerald/20")}>{scoreObj.score !== null ? scoreObj.score : '0'}</span>
-          <Edit3 size={10} className="text-studelle-accent opacity-0 group-hover/cell:opacity-100 transition-opacity" />
+       <div className="flex items-center justify-center gap-1.5">
+          <span className={cn("text-base sm:text-lg font-serif font-bold tracking-tight", scoreObj.score !== null ? "text-studelle-emerald" : "text-studelle-emerald/20")}>{scoreObj.score !== null ? scoreObj.score : '0'}</span>
+          <Edit3 size={12} className="text-studelle-accent opacity-0 group-hover/cell:opacity-100 transition-opacity" />
        </div>
     </td>
   );

@@ -85,7 +85,7 @@ const SessionEvaluation = () => {
     
     const norm = (courseName || '').toLowerCase().trim();
     // Exception courses: always full S1-S8
-    if (norm.includes('kalkulus diferensial') || norm.includes('pengantar bisnis')) {
+    if (norm.includes('kalkulus diferensial') || norm.includes('pengantar bisnis') || norm.includes('manajemen')) {
       return [1, 2, 3, 4, 5, 6, 7, 8].includes(session);
     }
 

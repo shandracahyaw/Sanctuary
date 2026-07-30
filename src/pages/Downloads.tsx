@@ -334,7 +334,7 @@ const Downloads = () => {
             const isTutonAvail = (s: number, sm: number, bpro: boolean, courseName: string) => {
               if (bpro) return false;
               const norm = (courseName || '').toLowerCase().trim();
-              if (norm.includes('kalkulus diferensial') || norm.includes('pengantar bisnis')) {
+              if (norm.includes('kalkulus diferensial') || norm.includes('pengantar bisnis') || norm.includes('manajemen')) {
                 return [1, 2, 3, 4, 5, 6, 7, 8].includes(s);
               }
               const isRevisi = norm.includes('revisi') || norm.includes('diulang') || norm.includes('(r)');

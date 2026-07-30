@@ -59,7 +59,25 @@ const Dashboard = () => {
     return item ? item.score : 0;
   };
 
-  const calculateCourseTutonTotal = (evalsList: any[], sem: number, category: string) => {
+  const isTutonAvailable = (session: number, sem: number, category: string, courseName: string) => {
+    if (category === 'BPro') return false;
+    const norm = (courseName || '').toLowerCase().trim();
+    const isManajemenGeneral = norm.includes('manajemen') && !norm.includes('sistem informasi');
+    if (norm.includes('kalkulus diferensial') || norm.includes('pengantar bisnis') || isManajemenGeneral) {
+      return [1, 2, 3, 4, 5, 6, 7, 8].includes(session);
+    }
+    const isRevisi = norm.includes('revisi') || norm.includes('diulang') || norm.includes('(r)');
+    const isRetake = (norm.includes('aljabar linear') || norm.includes('analisis dan perancangan')) && (sem >= 4 || isRevisi);
+    const isPancasila = norm.includes('pancasila');
+    const isSIManajemen = norm.includes('sistem informasi') && norm.includes('manajemen');
+
+    if (sem >= 4 || isRevisi || isRetake || isPancasila || isSIManajemen) {
+      return [1, 2, 4, 6, 8].includes(session);
+    }
+    return [1, 2, 3, 4, 5, 6, 7, 8].includes(session);
+  };
+
+  const calculateCourseTutonTotal = (evalsList: any[], sem: number, category: string, courseName: string = '') => {
     const currentIsBPro = category === 'BPro';
     
     if (currentIsBPro) {
@@ -67,8 +85,8 @@ const Dashboard = () => {
       const tmkSum = tmkSessions.reduce((sum, s) => sum + getScoreFromList(evalsList, s, 'TMK'), 0);
       return tmkSum / 3;
     } else {
-      const kehSessions = [1, 2, 3, 4, 5, 6, 7, 8];
-      const tutSessions = [1, 2, 3, 4, 5, 6, 7, 8];
+      const kehSessions = [1, 2, 3, 4, 5, 6, 7, 8].filter(s => isTutonAvailable(s, sem, category, courseName));
+      const tutSessions = [1, 2, 3, 4, 5, 6, 7, 8].filter(s => isTutonAvailable(s, sem, category, courseName));
       const tmkSessions = [3, 5, 7];
 
       const kehSum = kehSessions.reduce((sum, s) => sum + getScoreFromList(evalsList, s, 'Kehadiran'), 0);
@@ -152,7 +170,7 @@ const Dashboard = () => {
       let avgTuton = 0;
       if (semCourses.length > 0) {
         const sumTuton = semCourses.reduce((sum, c) => {
-          return sum + calculateCourseTutonTotal(evaluationsMap[c.id] || [], sem, c.category || '');
+          return sum + calculateCourseTutonTotal(evaluationsMap[c.id] || [], sem, c.category || '', c.name || '');
         }, 0);
         avgTuton = parseFloat((sumTuton / semCourses.length).toFixed(2));
       }

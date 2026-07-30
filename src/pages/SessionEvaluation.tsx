@@ -85,15 +85,17 @@ const SessionEvaluation = () => {
     
     const norm = (courseName || '').toLowerCase().trim();
     // Exception courses: always full S1-S8
-    if (norm.includes('kalkulus diferensial') || norm.includes('pengantar bisnis') || norm.includes('manajemen')) {
+    const isManajemenGeneral = norm.includes('manajemen') && !norm.includes('sistem informasi');
+    if (norm.includes('kalkulus diferensial') || norm.includes('pengantar bisnis') || isManajemenGeneral) {
       return [1, 2, 3, 4, 5, 6, 7, 8].includes(session);
     }
 
     const isRevisi = norm.includes('revisi') || norm.includes('diulang') || norm.includes('(r)');
     const isRetake = (norm.includes('aljabar linear') || norm.includes('analisis dan perancangan')) && (sem >= 4 || isRevisi);
     const isPancasila = norm.includes('pancasila');
+    const isSIManajemen = norm.includes('sistem informasi') && norm.includes('manajemen');
 
-    if (sem >= 4 || isRevisi || isRetake || isPancasila) {
+    if (sem >= 4 || isRevisi || isRetake || isPancasila || isSIManajemen) {
       return [1, 2, 4, 6, 8].includes(session);
     }
 

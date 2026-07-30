@@ -334,13 +334,15 @@ const Downloads = () => {
             const isTutonAvail = (s: number, sm: number, bpro: boolean, courseName: string) => {
               if (bpro) return false;
               const norm = (courseName || '').toLowerCase().trim();
-              if (norm.includes('kalkulus diferensial') || norm.includes('pengantar bisnis') || norm.includes('manajemen')) {
+              const isManajemenGeneral = norm.includes('manajemen') && !norm.includes('sistem informasi');
+              if (norm.includes('kalkulus diferensial') || norm.includes('pengantar bisnis') || isManajemenGeneral) {
                 return [1, 2, 3, 4, 5, 6, 7, 8].includes(s);
               }
               const isRevisi = norm.includes('revisi') || norm.includes('diulang') || norm.includes('(r)');
               const isRetake = (norm.includes('aljabar linear') || norm.includes('analisis dan perancangan')) && (sm >= 4 || isRevisi);
               const isPancasila = norm.includes('pancasila');
-              if (sm >= 4 || isRevisi || isRetake || isPancasila) {
+              const isSIManajemen = norm.includes('sistem informasi') && norm.includes('manajemen');
+              if (sm >= 4 || isRevisi || isRetake || isPancasila || isSIManajemen) {
                 return [1, 2, 4, 6, 8].includes(s);
               }
               return [1, 2, 3, 4, 5, 6, 7, 8].includes(s);

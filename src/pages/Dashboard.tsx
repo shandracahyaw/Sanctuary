@@ -102,38 +102,57 @@ const Dashboard = () => {
   };
 
   // Calculate IPK and SKS from inputted grades (matches Transkrip/KHS)
-  const totalSksGraded = grades.reduce((acc, grade) => acc + (grade.sks || 0), 0);
-  const totalMutuGraded = grades.reduce((acc, grade) => acc + (grade.totalPoint || 0), 0);
+  const totalSksGraded = grades.reduce((acc, grade) => acc + (Number(grade.sks) || 0), 0);
+  const totalMutuGraded = grades.reduce((acc, grade) => {
+    const point = grade.point !== undefined && grade.point !== null ? Number(grade.point) : 0;
+    const sks = Number(grade.sks) || 0;
+    const totalPoint = (grade.totalPoint !== undefined && grade.totalPoint !== null && grade.totalPoint !== '')
+      ? Number(grade.totalPoint)
+      : (sks * point);
+    return acc + totalPoint;
+  }, 0);
   const gpaNum = totalSksGraded > 0 ? (totalMutuGraded / totalSksGraded) : 0;
   const gpa = gpaNum.toFixed(2);
 
   // Sisa SKS calculation (144 total target for degree)
-  const totalSksTaken = Math.max(courses.reduce((acc, course) => acc + (course.sks || 0), 0), totalSksGraded);
+  const totalSksTaken = Math.max(courses.reduce((acc, course) => acc + (Number(course.sks) || 0), 0), totalSksGraded);
   const targetTotalSks = 144;
   const sisaSks = Math.max(0, targetTotalSks - totalSksGraded);
   const completionRate = Math.min(Math.round((totalSksGraded / targetTotalSks) * 100), 100);
 
   // Calculate latest semester IPS
   const semestersWithGrades = Array.from(new Set<number>(grades.map(g => {
-    const s = g.semester || courses.find(c => c.id === g.courseId || c.code === g.courseCode)?.semester;
+    const c = courses.find(course => course.id === g.courseId || course.code === g.courseCode);
+    const s = g.semester || c?.semester;
     return Number(s || 1);
   }))).sort((a: number, b: number) => b - a);
 
   const profileSem = Number(profile?.semester) || 1;
   const latestSem = semestersWithGrades[0] || profileSem;
   const latestSemGrades = grades.filter(g => {
-    const s = g.semester || courses.find(c => c.id === g.courseId || c.code === g.courseCode)?.semester;
-    return s === latestSem;
+    const c = courses.find(course => course.id === g.courseId || course.code === g.courseCode);
+    const s = g.semester || c?.semester;
+    return Number(s) === latestSem;
   });
-  const latestSemSks = latestSemGrades.reduce((sum, g) => sum + (g.sks || 0), 0);
-  const latestSemMutu = latestSemGrades.reduce((sum, g) => sum + (g.totalPoint || 0), 0);
+  const latestSemSks = latestSemGrades.reduce((sum, g) => sum + (Number(g.sks) || 0), 0);
+  const latestSemMutu = latestSemGrades.reduce((sum, g) => {
+    const point = g.point !== undefined && g.point !== null ? Number(g.point) : 0;
+    const sks = Number(g.sks) || 0;
+    const totalPoint = (g.totalPoint !== undefined && g.totalPoint !== null && g.totalPoint !== '')
+      ? Number(g.totalPoint)
+      : (sks * point);
+    return sum + totalPoint;
+  }, 0);
   const latestIpsNum = latestSemSks > 0 ? (latestSemMutu / latestSemSks) : 0;
   const latestIps = latestIpsNum.toFixed(2);
 
   // Chart data calculation per semester
   const maxSemToDisplay = Math.max(
-    profile?.semester || 1,
-    ...grades.map(g => g.semester || 1),
+    profileSem,
+    ...grades.map(g => {
+      const c = courses.find(course => course.id === g.courseId || course.code === g.courseCode);
+      return Number(g.semester || c?.semester || 1);
+    }),
     4
   );
   
@@ -141,19 +160,35 @@ const Dashboard = () => {
     .filter(sem => sem <= Math.min(8, Math.max(maxSemToDisplay, 4)))
     .map(sem => {
       const semGrades = grades.filter(g => {
-        const s = g.semester || courses.find(c => c.id === g.courseId || c.code === g.courseCode)?.semester;
-        return s === sem;
+        const c = courses.find(course => course.id === g.courseId || course.code === g.courseCode);
+        const s = g.semester || c?.semester;
+        return Number(s) === sem;
       });
-      const semSks = semGrades.reduce((sum, g) => sum + (g.sks || 0), 0);
-      const semMutu = semGrades.reduce((sum, g) => sum + (g.totalPoint || 0), 0);
+      const semSks = semGrades.reduce((sum, g) => sum + (Number(g.sks) || 0), 0);
+      const semMutu = semGrades.reduce((sum, g) => {
+        const point = g.point !== undefined && g.point !== null ? Number(g.point) : 0;
+        const sks = Number(g.sks) || 0;
+        const totalPoint = (g.totalPoint !== undefined && g.totalPoint !== null && g.totalPoint !== '')
+          ? Number(g.totalPoint)
+          : (sks * point);
+        return sum + totalPoint;
+      }, 0);
       const ips = semSks > 0 ? parseFloat((semMutu / semSks).toFixed(2)) : 0;
 
       const cumGrades = grades.filter(g => {
-        const s = g.semester || courses.find(c => c.id === g.courseId || c.code === g.courseCode)?.semester;
-        return s && s <= sem;
+        const c = courses.find(course => course.id === g.courseId || course.code === g.courseCode);
+        const s = g.semester || c?.semester;
+        return Number(s) <= sem;
       });
-      const cumSks = cumGrades.reduce((sum, g) => sum + (g.sks || 0), 0);
-      const cumMutu = cumGrades.reduce((sum, g) => sum + (g.totalPoint || 0), 0);
+      const cumSks = cumGrades.reduce((sum, g) => sum + (Number(g.sks) || 0), 0);
+      const cumMutu = cumGrades.reduce((sum, g) => {
+        const point = g.point !== undefined && g.point !== null ? Number(g.point) : 0;
+        const sks = Number(g.sks) || 0;
+        const totalPoint = (g.totalPoint !== undefined && g.totalPoint !== null && g.totalPoint !== '')
+          ? Number(g.totalPoint)
+          : (sks * point);
+        return sum + totalPoint;
+      }, 0);
       const ipk = cumSks > 0 ? parseFloat((cumMutu / cumSks).toFixed(2)) : 0;
 
       return {
@@ -166,7 +201,7 @@ const Dashboard = () => {
   const tutonChartData = [1, 2, 3, 4, 5, 6, 7, 8]
     .filter(sem => sem <= Math.min(8, Math.max(maxSemToDisplay, 4)))
     .map(sem => {
-      const semCourses = courses.filter(c => c.semester === sem);
+      const semCourses = courses.filter(c => Number(c.semester) === sem);
       let avgTuton = 0;
       if (semCourses.length > 0) {
         const sumTuton = semCourses.reduce((sum, c) => {
@@ -562,6 +597,7 @@ const Dashboard = () => {
                       </defs>
                       <circle cx="80" cy="80" r="66" stroke="#0055A515" strokeWidth="12" fill="transparent" />
                       <motion.circle
+                        key={`donut-ipk-${gpa}`}
                         cx="80"
                         cy="80"
                         r="66"
@@ -600,6 +636,7 @@ const Dashboard = () => {
                       </defs>
                       <circle cx="80" cy="80" r="66" stroke="#FFD10020" strokeWidth="12" fill="transparent" />
                       <motion.circle
+                        key={`donut-ips-${latestIps}-${latestSem}`}
                         cx="80"
                         cy="80"
                         r="66"

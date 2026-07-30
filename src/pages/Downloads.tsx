@@ -346,6 +346,8 @@ const Downloads = () => {
               return [1, 2, 3, 4, 5, 6, 7, 8].includes(s);
             };
 
+            const isTMKAvail = (s: number) => [3, 5, 7].includes(s);
+
             const calculateSessionAccumulation = (sessionNum: number) => {
               if (isBPro) {
                 if (![3, 5, 7].includes(sessionNum)) return 0;
@@ -355,8 +357,6 @@ const Downloads = () => {
                 const keh = getScoreFromList(evaluations, sessionNum, 'Kehadiran');
                 const tut = getScoreFromList(evaluations, sessionNum, 'Tuton');
                 const tmk = getScoreFromList(evaluations, sessionNum, 'TMK');
-
-                const isTMKAvail = (s: number) => [3, 5, 7].includes(s);
 
                 const isKeh = isTutonAvail(sessionNum, sem, isBPro, course.name);
                 const isTut = isTutonAvail(sessionNum, sem, isBPro, course.name);
@@ -412,13 +412,20 @@ const Downloads = () => {
             autoTable(doc, {
               startY: sectionTitleY + 8,
               head: [['PERTEMUAN', 'KEHADIRAN', 'TUTON', 'TMK', 'NILAI SESI']],
-              body: sessions.map(num => [
-                `Pertemuan ${num}`,
-                !isBPro ? (getScoreFromList(evaluations, num, 'Kehadiran') || 0).toFixed(1) : '-',
-                !isBPro ? (getScoreFromList(evaluations, num, 'Tuton') || 0).toFixed(1) : '-',
-                (getScoreFromList(evaluations, num, 'TMK') || 0).toFixed(1),
-                calculateSessionAccumulation(num).toFixed(1)
-              ]),
+              body: sessions.map(num => {
+                const kehAvail = isTutonAvail(num, sem, isBPro, course.name);
+                const tutAvail = isTutonAvail(num, sem, isBPro, course.name);
+                const tmkAvail = isTMKAvail(num);
+                const sessAccum = calculateSessionAccumulation(num);
+
+                return [
+                  `Pertemuan ${num}`,
+                  kehAvail ? (getScoreFromList(evaluations, num, 'Kehadiran') || 0).toFixed(1) : '',
+                  tutAvail ? (getScoreFromList(evaluations, num, 'Tuton') || 0).toFixed(1) : '',
+                  tmkAvail ? (getScoreFromList(evaluations, num, 'TMK') || 0).toFixed(1) : '',
+                  (sessAccum > 0) ? sessAccum.toFixed(1) : ''
+                ];
+              }),
               headStyles: { 
                 fillColor: PRIMARY_COLOR as any, 
                 textColor: 255, 
@@ -437,11 +444,34 @@ const Downloads = () => {
                 lineWidth: 0.1,
                 lineColor: [200, 200, 200]
               },
+              didParseCell: (data: any) => {
+                if (data.section === 'body') {
+                  const colIndex = data.column.index;
+                  const sessionNum = data.row.index + 1; // 1..8
+
+                  const kehAvail = isTutonAvail(sessionNum, sem, isBPro, course.name);
+                  const tutAvail = isTutonAvail(sessionNum, sem, isBPro, course.name);
+                  const tmkAvail = isTMKAvail(sessionNum);
+
+                  let isNA = false;
+                  if (colIndex === 1 && !kehAvail) isNA = true;
+                  if (colIndex === 2 && !tutAvail) isNA = true;
+                  if (colIndex === 3 && !tmkAvail) isNA = true;
+                  if (colIndex === 4 && (isBPro ? !tmkAvail : false)) isNA = true;
+
+                  if (isNA) {
+                    data.cell.styles.fillColor = [254, 240, 138]; // Yellow #FEF08A
+                    data.cell.text = ['']; // Empty text
+                  }
+                }
+              },
+              alternateRowStyles: { fillColor: [255, 255, 255] },
               columnStyles: {
                 0: { halign: 'left', cellWidth: 40 },
                 1: { halign: 'center', cellWidth: 30 },
                 2: { halign: 'center', cellWidth: 30 },
                 3: { halign: 'center', cellWidth: 30 },
+                4: { halign: 'center', cellWidth: 30 },
               },
               margin: { left: 20, right: 20 }
             });

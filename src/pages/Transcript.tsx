@@ -3,6 +3,7 @@ import { Award, GraduationCap, FileText, Star, Loader2, Search, Filter, Edit3, T
 import { PageHeader } from '@/src/components/ui/PageHeader';
 import { cn } from '@/src/lib/utils';
 import { useAuth } from '@/src/contexts/AuthContext';
+import { useLanguage } from '@/src/contexts/LanguageContext';
 import { subscribeGrades, deleteGrade, updateGrade, subscribeCourses } from '@/src/services/firestoreService';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -22,6 +23,7 @@ const semesters = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const Transcript = () => {
   const { profile, user, userId } = useAuth();
+  const { language, t, translateCourseName } = useLanguage();
   const [grades, setGrades] = useState<any[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,7 +64,7 @@ const Transcript = () => {
   const allFullGrades = getFullGrades();
 
   const handleDelete = async (id: string) => {
-    if (!userId || !window.confirm('Hapus rincian nilai ini?')) return;
+    if (!userId || !window.confirm(language === 'en' ? 'Delete this grade record?' : 'Hapus rincian nilai ini?')) return;
     try {
       await deleteGrade(userId, id);
     } catch (e) {
@@ -111,6 +113,13 @@ const Transcript = () => {
   const semestersCount = new Set(grades.map(g => g.semester)).size || profile?.semester || 1;
 
   const getPredikat = (ipk: number) => {
+    if (language === 'en') {
+      if (ipk >= 3.51) return "FIRST CLASS HONOURS (DISTINCTION)";
+      if (ipk >= 3.01) return "UPPER SECOND CLASS HONOURS (2:1)";
+      if (ipk >= 2.76) return "LOWER SECOND CLASS HONOURS (2:2)";
+      if (ipk >= 2.00) return "THIRD CLASS / PASS";
+      return "FAIL";
+    }
     if (ipk >= 3.51) return "DENGAN PUJIAN (CUMLAUDE)";
     if (ipk >= 3.01) return "SANGAT MEMUASKAN";
     if (ipk >= 2.76) return "MEMUASKAN";
@@ -123,6 +132,7 @@ const Transcript = () => {
   const handleDownloadPDF = async () => {
     setDownloadingPDF(true);
     try {
+      const isEn = language === 'en';
       const doc = new jsPDF();
       const PRIMARY_COLOR = [0, 35, 71]; // #002347 Dark Navy
       const TEXT_DARK = [20, 20, 20];
@@ -171,10 +181,14 @@ const Transcript = () => {
 
       doc.setFont("times", "bold");
       doc.setFontSize(8);
-      doc.text("Personal Information System Academic (SIA) - Transferred from MyUT Website", 105, 30, { align: "center" });
+      doc.text(isEn 
+        ? "Personal Information Academic System (SIA) - Official Academic Transcript"
+        : "Personal Information System Academic (SIA) - Transferred from MyUT Website", 
+        105, 30, { align: "center" }
+      );
 
       // Identity Section title
-      const idTitle = "IDENTITAS MAHASISWA";
+      const idTitle = isEn ? "STUDENT ACADEMIC PROFILE" : "IDENTITAS MAHASISWA";
       const titleY = 58; 
 
       const fullGradesForPDF = getFullGrades();
@@ -182,12 +196,12 @@ const Transcript = () => {
       // Identity Content
       const activeSem = profile?.semester || (fullGradesForPDF.length > 0 ? Math.max(...fullGradesForPDF.map(g => Number(g.semester) || 1)) : 1);
       const identityLabels = [
-        { label: "NAMA LENGKAP", value: (profile?.displayName || '-').toUpperCase() },
-        { label: "NIM / ID SISWA", value: (profile?.nim || '-') },
-        { label: "FAKULTAS", value: (profile?.faculty || 'Fakultas Belum Set') },
-        { label: "PROGRAM STUDI", value: (profile?.programStudy || 'Prodi Belum Set') },
-        { label: "SEMESTER AKTIF", value: String(activeSem) },
-        { label: "UPBJJ-UT DAERAH", value: "MAKASSAR" },
+        { label: isEn ? "FULL NAME" : "NAMA LENGKAP", value: (profile?.displayName || '-').toUpperCase() },
+        { label: isEn ? "STUDENT ID (NIM)" : "NIM / ID SISWA", value: (profile?.nim || '-') },
+        { label: isEn ? "FACULTY" : "FAKULTAS", value: (profile?.faculty || (isEn ? 'Not Set' : 'Fakultas Belum Set')) },
+        { label: isEn ? "STUDY PROGRAMME" : "PROGRAM STUDI", value: (profile?.programStudy || (isEn ? 'Not Set' : 'Prodi Belum Set')) },
+        { label: isEn ? "ACTIVE SEMESTER" : "SEMESTER AKTIF", value: `Semester ${activeSem}` },
+        { label: isEn ? "REGIONAL CENTRE" : "UPBJJ-UT DAERAH", value: "MAKASSAR" },
       ];
 
       const boxStartY = titleY + 5;
@@ -196,234 +210,248 @@ const Transcript = () => {
       const verticalPadding = (boxHeight - ((identityLabels.length - 1) * rowHeight)) / 2;
       const contentStartY = boxStartY + verticalPadding;
     
-    // Dimensions
-    const photoBoxWidth = 45;
-    const photoBoxX = 7;
-    const gap = 5;
-    const identityBoxX = photoBoxX + photoBoxWidth + gap;
-    const identityBoxWidth = 196 - photoBoxWidth - gap;
+      // Dimensions
+      const photoBoxWidth = 45;
+      const photoBoxX = 7;
+      const gap = 5;
+      const identityBoxX = photoBoxX + photoBoxWidth + gap;
+      const identityBoxWidth = 196 - photoBoxWidth - gap;
 
-    // Draw Boxes
-    doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.setLineWidth(0.5);
+      // Draw Boxes
+      doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
+      doc.setLineWidth(0.5);
     
-    // Photo Box (Left)
-    doc.rect(photoBoxX, boxStartY, photoBoxWidth, boxHeight, 'S');
+      // Photo Box (Left)
+      doc.rect(photoBoxX, boxStartY, photoBoxWidth, boxHeight, 'S');
 
-    // Identity Box (Right of photo)
-    doc.rect(identityBoxX, boxStartY, identityBoxWidth, boxHeight, 'S');
+      // Identity Box (Right of photo)
+      doc.rect(identityBoxX, boxStartY, identityBoxWidth, boxHeight, 'S');
 
-    // Add Photo to Photo Box with Original Aspect Ratio
-    if (photoData) {
-      try {
-        const props = doc.getImageProperties(photoData);
-        const ratio = props.width / props.height;
-        let targetW = photoBoxWidth - 8;
-        let targetH = targetW / ratio;
-        
-        if (targetH > boxHeight - 8) {
-          targetH = boxHeight - 8;
-          targetW = targetH * ratio;
+      // Add Photo to Photo Box with Original Aspect Ratio
+      if (photoData) {
+        try {
+          const props = doc.getImageProperties(photoData);
+          const ratio = props.width / props.height;
+          let targetW = photoBoxWidth - 8;
+          let targetH = targetW / ratio;
+          
+          if (targetH > boxHeight - 8) {
+            targetH = boxHeight - 8;
+            targetW = targetH * ratio;
+          }
+          
+          const renderX = photoBoxX + (photoBoxWidth - targetW) / 2;
+          const renderY = boxStartY + (boxHeight - targetH) / 2;
+          doc.addImage(photoData, 'PNG', renderX, renderY, targetW, targetH, undefined, 'FAST');
+        } catch (e) {
+          doc.addImage(photoData, 'PNG', photoBoxX + 4, boxStartY + 4, photoBoxWidth - 8, boxHeight - 8, undefined, 'FAST');
         }
-        
-        const renderX = photoBoxX + (photoBoxWidth - targetW) / 2;
-        const renderY = boxStartY + (boxHeight - targetH) / 2;
-        doc.addImage(photoData, 'PNG', renderX, renderY, targetW, targetH, undefined, 'FAST');
-      } catch (e) {
-        doc.addImage(photoData, 'PNG', photoBoxX + 4, boxStartY + 4, photoBoxWidth - 8, boxHeight - 8, undefined, 'FAST');
       }
-    }
 
-    doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.setFont("times", "bold");
-    doc.setFontSize(12);
-    doc.text(idTitle, identityBoxX + 4, titleY);
-    const idTitleWidth = doc.getTextWidth(idTitle);
-    doc.line(identityBoxX + 4, titleY + 2, identityBoxX + 4 + idTitleWidth, titleY + 2);
-
-    doc.setFontSize(10);
-    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-
-    const labelColumnWidth = 45;
-    const colonWidth = 3;
-    identityLabels.forEach((item, i) => {
+      doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
       doc.setFont("times", "bold");
-      doc.text(item.label, identityBoxX + 4, contentStartY + (i * rowHeight));
-      doc.text(":", identityBoxX + 4 + labelColumnWidth, contentStartY + (i * rowHeight));
-      doc.setFont("times", "normal");
+      doc.setFontSize(12);
+      doc.text(idTitle, identityBoxX + 4, titleY);
+      const idTitleWidth = doc.getTextWidth(idTitle);
+      doc.line(identityBoxX + 4, titleY + 2, identityBoxX + 4 + idTitleWidth, titleY + 2);
+
+      doc.setFontSize(10);
+      doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+
+      const labelColumnWidth = isEn ? 48 : 45;
+      const colonWidth = 3;
+      identityLabels.forEach((item, i) => {
+        doc.setFont("times", "bold");
+        doc.text(item.label, identityBoxX + 4, contentStartY + (i * rowHeight));
+        doc.text(":", identityBoxX + 4 + labelColumnWidth, contentStartY + (i * rowHeight));
+        doc.setFont("times", "normal");
+        
+        const maxWidth = identityBoxWidth - labelColumnWidth - colonWidth - 8;
+        doc.text(item.value, identityBoxX + 4 + labelColumnWidth + colonWidth, contentStartY + (i * rowHeight), { maxWidth });
+      });
+
+      // Content End Y for next section
+      const contentEndY = boxStartY + boxHeight;
+
+      // Table Header Info
+      const tableTitleY = contentEndY + 10; 
+      const transcriptSectionTitle = isEn ? "ACADEMIC TRANSCRIPT RECORD" : "INFORMASI NILAI TRANSKRIP";
       
-      const maxWidth = identityBoxWidth - labelColumnWidth - colonWidth - 8;
-      doc.text(item.value, identityBoxX + 4 + labelColumnWidth + colonWidth, contentStartY + (i * rowHeight), { maxWidth });
-    });
+      doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
+      doc.setFont("times", "bold");
+      doc.setFontSize(12);
+      doc.text(transcriptSectionTitle, 11, tableTitleY);
+      doc.line(11, tableTitleY + 2, 11 + doc.getTextWidth(transcriptSectionTitle), tableTitleY + 2); 
+      
+      // Table
+      const tableHeaders = isEn
+        ? [['TERM', 'CODE', 'COURSE MODULE', 'CREDITS', 'GRADE', 'POINT', 'QUALITY', 'STATUS']]
+        : [['SMT', 'KODE MK', 'NAMA MATAKULIAH', 'SKS', 'NILAI', 'BOBOT', 'MUTU', 'KET']];
 
-    // Content End Y for next section
-    const contentEndY = boxStartY + boxHeight;
+      autoTable(doc, {
+        startY: tableTitleY + 10, // Gap ~9mm (1.5 lines)
+        head: tableHeaders,
+        body: fullGradesForPDF.map((g) => {
+          const sksVal = Number(g.sks) || 0;
+          const pointVal = Number(g.point) || 0;
+          const totalPointVal = Number(g.totalPoint) || (sksVal * pointVal);
+          const rawName = g.courseName || g.name || '-';
+          const displayName = translateCourseName(rawName, language) || rawName;
+          const isFail = g.letterGrade === 'E' || pointVal === 0;
+          const statusText = isEn ? (isFail ? 'FAIL' : 'PASS') : (isFail ? 'TL' : 'LL');
 
-    // Table Header Info
-    const tableTitleY = contentEndY + 10; 
-    
-    doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.setFont("times", "bold");
-    doc.setFontSize(12);
-    doc.text("INFORMASI NILAI TRANSKRIP", 11, tableTitleY);
-    doc.line(11, tableTitleY + 2, 11 + doc.getTextWidth("INFORMASI NILAI TRANSKRIP"), tableTitleY + 2); 
-    
-    // Table
-    autoTable(doc, {
-      startY: tableTitleY + 10, // Gap ~9mm (1.5 lines)
-      head: [['SMT', 'KODE MK', 'NAMA MATAKULIAH', 'SKS', 'NILAI', 'BOBOT', 'MUTU', 'KET']],
-      body: fullGradesForPDF.map((g) => {
+          return [
+            isEn ? `Term ${g.semester || '-'}` : `Smt ${g.semester || '-'}`,
+            (g.courseCode || g.code || '-').toUpperCase(),
+            displayName,
+            String(sksVal),
+            g.letterGrade || '-',
+            pointVal.toFixed(2),
+            totalPointVal.toFixed(2),
+            statusText
+          ];
+        }),
+        headStyles: { 
+          fillColor: PRIMARY_COLOR as any, 
+          textColor: 255, 
+          halign: 'center', 
+          fontStyle: 'bold', 
+          font: 'times', 
+          fontSize: 7,
+          cellPadding: 3 // Slightly more padding for header
+        },
+        bodyStyles: { 
+          textColor: TEXT_DARK as any, 
+          font: 'times', 
+          fontSize: 7, 
+          cellPadding: 2, // Tight body padding
+          lineWidth: 0.1,
+          lineColor: [100, 100, 100] // Darker borders
+        },
+        alternateRowStyles: { fillColor: [255, 255, 255] },
+        styles: { 
+          valign: 'middle',
+          lineColor: [100, 100, 100],
+          minCellHeight: 0.2
+        },
+        columnStyles: {
+          0: { halign: 'center', cellWidth: 15 }, // SMT
+          1: { halign: 'center', cellWidth: 18 }, // KODE MK
+          2: { halign: 'left', cellWidth: 70 },   // MATAKULIAH
+          3: { halign: 'center', cellWidth: 15 }, // SKS
+          4: { halign: 'center', cellWidth: 18 }, // NILAI
+          5: { halign: 'center', cellWidth: 18 }, // BOBOT
+          6: { halign: 'center', cellWidth: 18 }, // MUTU
+          7: { halign: 'center', cellWidth: 15 }, // KET
+        },
+        margin: { left: 10, right: 10 },
+      });
+
+      const finalY = (doc as any).lastAutoTable?.finalY || 105;
+      const tPoints = fullGradesForPDF.reduce((sum, g) => {
         const sksVal = Number(g.sks) || 0;
         const pointVal = Number(g.point) || 0;
-        const totalPointVal = Number(g.totalPoint) || (sksVal * pointVal);
-        return [
-          `Smt ${g.semester || '-'}`,
-          (g.courseCode || g.code || '-').toUpperCase(),
-          (g.courseName || g.name || '-'),
-          String(sksVal),
-          g.letterGrade || '-',
-          pointVal.toFixed(2),
-          totalPointVal.toFixed(2),
-          (g.letterGrade === 'E' || pointVal === 0) ? 'TL' : 'LL'
-        ];
-      }),
-      headStyles: { 
-        fillColor: PRIMARY_COLOR as any, 
-        textColor: 255, 
-        halign: 'center', 
-        fontStyle: 'bold', 
-        font: 'times', 
-        fontSize: 7,
-        cellPadding: 3 // Slightly more padding for header
-      },
-      bodyStyles: { 
-        textColor: TEXT_DARK as any, 
-        font: 'times', 
-        fontSize: 7,
-        cellPadding: 2, // Tight body padding
-        lineWidth: 0.1,
-        lineColor: [100, 100, 100] // Darker borders
-      },
-      alternateRowStyles: { fillColor: [255, 255, 255] },
-      styles: { 
-        valign: 'middle',
-        lineColor: [100, 100, 100],
-        minCellHeight: 0.2
-      },
-      columnStyles: {
-        0: { halign: 'center', cellWidth: 15 }, // SMT
-        1: { halign: 'center', cellWidth: 18 }, // KODE MK
-        2: { halign: 'left', cellWidth: 70 },   // MATAKULIAH
-        3: { halign: 'center', cellWidth: 15 }, // SKS
-        4: { halign: 'center', cellWidth: 18 }, // NILAI
-        5: { halign: 'center', cellWidth: 18 }, // BOBOT
-        6: { halign: 'center', cellWidth: 18 }, // MUTU
-        7: { halign: 'center', cellWidth: 15 }, // KET
-      },
-      margin: { left: 10, right: 10 },
-    });
+        const tp = Number(g.totalPoint) || (sksVal * pointVal);
+        return sum + tp;
+      }, 0);
+      const tSks = fullGradesForPDF.reduce((sum, g) => sum + (Number(g.sks) || 0), 0);
+      const tIpk = tSks > 0 ? tPoints / tSks : 0;
+      const tableStartPage = 1;
 
-    const finalY = (doc as any).lastAutoTable?.finalY || 105;
-    const tPoints = fullGradesForPDF.reduce((sum, g) => {
-      const sksVal = Number(g.sks) || 0;
-      const pointVal = Number(g.point) || 0;
-      const tp = Number(g.totalPoint) || (sksVal * pointVal);
-      return sum + tp;
-    }, 0);
-    const tSks = fullGradesForPDF.reduce((sum, g) => sum + (Number(g.sks) || 0), 0);
-    const tIpk = tSks > 0 ? tPoints / tSks : 0;
-    const tableStartPage = 1;
+      // Check if summary fits on page
+      if (finalY > 240) doc.addPage();
+      const summaryY = finalY > 240 ? 20 : finalY + 8;
+      const currentPage = (doc as any).internal.getNumberOfPages();
 
-    // Check if summary fits on page
-    if (finalY > 240) doc.addPage();
-    const summaryY = finalY > 240 ? 20 : finalY + 8;
-    const currentPage = (doc as any).internal.getNumberOfPages();
+      // Summary Box
+      const boxX = 11;
+      const boxW = 188;
+      const boxH = 30; // Slightly shorter
+      const dividerX = isEn ? 120 : 110;
 
-    // Summary Box
-    const boxX = 11;
-    const boxW = 188;
-    const boxH = 30; // Slightly shorter
-    const dividerX = 110;
+      // Background for Right Section
+      doc.setFillColor(248, 248, 245); // Light beige background
+      doc.rect(dividerX, summaryY, boxW - (dividerX - boxX), boxH, 'F');
 
-    // Background for Right Section
-    doc.setFillColor(248, 248, 245); // Light beige background
-    doc.rect(dividerX, summaryY, boxW - (dividerX - boxX), boxH, 'F');
+      // Box Border
+      doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
+      doc.setLineWidth(0.8);
+      doc.rect(boxX, summaryY, boxW, boxH, 'S');
 
-    // Box Border
-    doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.setLineWidth(0.8);
-    doc.rect(boxX, summaryY, boxW, boxH, 'S');
+      // Divider Line
+      doc.setLineWidth(0.2);
+      doc.setDrawColor(200, 200, 200);
+      doc.line(dividerX, summaryY + 5, dividerX, summaryY + 25); 
 
-    // Divider Line
-    doc.setLineWidth(0.2);
-    doc.setDrawColor(200, 200, 200);
-    doc.line(dividerX, summaryY + 5, dividerX, summaryY + 25); 
-
-    doc.setFontSize(9);
-    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-    doc.setFont("times", "bold");
-    
-    // Left summary (Vertical Centering: 3 lines, optimized spacing)
-    const labelX = 18;
-    const colonX = 64;
-    const summaryRowHeight = 6.0;
-    const summaryStartOffset = 11.5;
-    
-    doc.text("TOTAL SKS KUMULATIF", labelX, summaryY + summaryStartOffset);
-    doc.text(`: ${tSks}`, colonX, summaryY + summaryStartOffset);
-
-    doc.text("TOTAL MUTU KUMULATIF", labelX, summaryY + summaryStartOffset + summaryRowHeight);
-    doc.text(`: ${tPoints.toFixed(2)}`, colonX, summaryY + summaryStartOffset + summaryRowHeight);
-
-    doc.text("PREDIKAT KELULUSAN", labelX, summaryY + summaryStartOffset + (2 * summaryRowHeight));
-    
-    // Predicate adjustment for long text
-    const predikat = getPredikat(tIpk);
-    doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    if (predikat.length > 20) {
-      doc.setFontSize(8);
-      doc.text(`: ${predikat}`, colonX, summaryY + summaryStartOffset + (2 * summaryRowHeight));
-    } else {
-      doc.text(`: ${predikat}`, colonX, summaryY + summaryStartOffset + (2 * summaryRowHeight));
-    }
-    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-    doc.setFontSize(9);
-
-    // Right summary (IPK) - Perfectly centered title and value
-    const centerXRight = dividerX + (boxW - (dividerX - boxX)) / 2;
-    doc.setFontSize(11);
-    doc.text("IP Kumulatif (IPK)", centerXRight, summaryY + 9.5, { align: "center" });
-    doc.setFontSize(26); // Slightly larger for emphasis
-    doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.text(tIpk.toFixed(2), centerXRight, summaryY + 22.5, { align: "center" });
-
-    // Dynamic Box for Table & Summary
-    const boxBottomY = summaryY + boxH + 5;
-    doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.setLineWidth(0.5);
-    
-    if (currentPage > tableStartPage) {
-      // Draw box on first page
-      doc.setPage(tableStartPage);
-      doc.rect(7, tableTitleY - 8, 196, 280 - (tableTitleY - 8), 'S');
+      doc.setFontSize(9);
+      doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+      doc.setFont("times", "bold");
       
-      // Draw box on current page
-      doc.setPage(currentPage);
-      doc.rect(7, 10, 196, boxBottomY - 10, 'S');
-    } else {
-      doc.rect(7, tableTitleY - 8, 196, boxBottomY - (tableTitleY - 8), 'S');
-    }
+      // Left summary (Vertical Centering: 3 lines, optimized spacing)
+      const labelX = 16;
+      const colonX = isEn ? 72 : 64;
+      const summaryRowHeight = 6.0;
+      const summaryStartOffset = 11.5;
+      
+      doc.text(isEn ? "TOTAL CUMULATIVE CREDITS" : "TOTAL SKS KUMULATIF", labelX, summaryY + summaryStartOffset);
+      doc.text(`: ${tSks}`, colonX, summaryY + summaryStartOffset);
 
-    // Footer
-    doc.setFontSize(8);
-    doc.setTextColor(150, 150, 150);
-    doc.setFont("times", "normal");
-    const now = new Date();
-    const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    doc.text(`Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
+      doc.text(isEn ? "TOTAL QUALITY POINTS" : "TOTAL MUTU KUMULATIF", labelX, summaryY + summaryStartOffset + summaryRowHeight);
+      doc.text(`: ${tPoints.toFixed(2)}`, colonX, summaryY + summaryStartOffset + summaryRowHeight);
 
-    doc.save(`Transkrip_${(profile?.displayName || 'Mahasiswa').replace(/\s+/g, '_')}.pdf`);
+      doc.text(isEn ? "DEGREE CLASSIFICATION" : "PREDIKAT KELULUSAN", labelX, summaryY + summaryStartOffset + (2 * summaryRowHeight));
+      
+      // Predicate adjustment for long text
+      const predikat = getPredikat(tIpk);
+      doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
+      if (predikat.length > 22) {
+        doc.setFontSize(7.5);
+        doc.text(`: ${predikat}`, colonX, summaryY + summaryStartOffset + (2 * summaryRowHeight));
+      } else {
+        doc.text(`: ${predikat}`, colonX, summaryY + summaryStartOffset + (2 * summaryRowHeight));
+      }
+      doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+      doc.setFontSize(9);
+
+      // Right summary (IPK) - Perfectly centered title and value
+      const centerXRight = dividerX + (boxW - (dividerX - boxX)) / 2;
+      doc.setFontSize(11);
+      doc.text(isEn ? "Cumulative GPA" : "IP Kumulatif (IPK)", centerXRight, summaryY + 9.5, { align: "center" });
+      doc.setFontSize(26); // Slightly larger for emphasis
+      doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
+      doc.text(tIpk.toFixed(2), centerXRight, summaryY + 22.5, { align: "center" });
+
+      // Dynamic Box for Table & Summary
+      const boxBottomY = summaryY + boxH + 5;
+      doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
+      doc.setLineWidth(0.5);
+      
+      if (currentPage > tableStartPage) {
+        // Draw box on first page
+        doc.setPage(tableStartPage);
+        doc.rect(7, tableTitleY - 8, 196, 280 - (tableTitleY - 8), 'S');
+        
+        // Draw box on current page
+        doc.setPage(currentPage);
+        doc.rect(7, 10, 196, boxBottomY - 10, 'S');
+      } else {
+        doc.rect(7, tableTitleY - 8, 196, boxBottomY - (tableTitleY - 8), 'S');
+      }
+
+      // Footer
+      doc.setFontSize(8);
+      doc.setTextColor(150, 150, 150);
+      doc.setFont("times", "normal");
+      const now = new Date();
+      const dateStr = now.toLocaleDateString(isEn ? 'en-GB' : 'id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      const timeStr = now.toLocaleTimeString(isEn ? 'en-GB' : 'id-ID', { hour: '2-digit', minute: '2-digit' });
+      const footerMsg = isEn 
+        ? `This document was generated automatically via MyUT Website on: ${dateStr} at ${timeStr}`
+        : `Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`;
+      doc.text(footerMsg, 105, 285, { align: "center" });
+
+      const filePrefix = isEn ? 'Transcript' : 'Transkrip';
+      doc.save(`${filePrefix}_${(profile?.displayName || 'Student').replace(/\s+/g, '_')}.pdf`);
     } catch (err) {
       console.error("Gagal mencetak transkrip:", err);
     } finally {
@@ -438,7 +466,9 @@ const Transcript = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="studelle-card p-10 flex flex-col justify-between min-h-[180px] relative overflow-hidden bg-studelle-emerald text-white group shadow-2xl border-none">
            <div className="relative z-10 space-y-2">
-              <p className="text-[10px] font-bold tracking-[0.3em] opacity-50 uppercase">Indeks Prestasi Kumulatif</p>
+              <p className="text-[10px] font-bold tracking-[0.3em] opacity-50 uppercase">
+                {language === 'en' ? 'Cumulative GPA' : 'Indeks Prestasi Kumulatif'}
+              </p>
               <h4 className="text-7xl font-serif font-bold tracking-tighter">{ipk}</h4>
            </div>
            <div className="absolute top-0 right-0 p-6 opacity-10 transform scale-150 group-hover:rotate-12 transition-transform duration-1000">
@@ -448,7 +478,9 @@ const Transcript = () => {
 
         <div className="studelle-card p-10 flex flex-col justify-between min-h-[180px] relative overflow-hidden border-studelle-emerald/10 shadow-xl">
            <div className="space-y-2">
-              <p className="text-[10px] font-bold tracking-[0.3em] text-studelle-emerald/50 uppercase">Total SKS Lulus</p>
+              <p className="text-[10px] font-bold tracking-[0.3em] text-studelle-emerald/50 uppercase">
+                {language === 'en' ? 'Total Credits Earned' : 'Total SKS Lulus'}
+              </p>
               <h4 className="text-7xl font-serif font-bold text-studelle-emerald tracking-tighter">{totalSKS}</h4>
            </div>
            <div className="absolute top-0 right-0 p-6 opacity-5">
@@ -458,7 +490,9 @@ const Transcript = () => {
 
         <div className="studelle-card p-10 flex flex-col justify-between min-h-[180px] relative overflow-hidden bg-white/5 border-white/10 shadow-xl">
            <div className="space-y-2">
-              <p className="text-[10px] font-bold tracking-[0.3em] text-white/50 uppercase">Semester Ditempuh</p>
+              <p className="text-[10px] font-bold tracking-[0.3em] text-white/50 uppercase">
+                {language === 'en' ? 'Semesters Completed' : 'Semester Ditempuh'}
+              </p>
               <h4 className="text-7xl font-serif font-bold text-studelle-gold tracking-tighter">{semestersCount}</h4>
            </div>
            <div className="absolute top-0 right-0 p-6 opacity-10">
@@ -473,7 +507,7 @@ const Transcript = () => {
            <Search size={22} className="text-studelle-emerald/30 ml-2" />
            <input 
              type="text" 
-             placeholder="Cari Matakuliah..." 
+             placeholder={language === 'en' ? 'Search course modules...' : 'Cari Matakuliah...'} 
              value={searchTerm}
              onChange={(e) => setSearchTerm(e.target.value)}
              className="bg-transparent border-none focus:ring-0 text-base font-medium text-studelle-emerald placeholder:text-studelle-emerald/30 w-full"
@@ -485,7 +519,7 @@ const Transcript = () => {
              onChange={(e) => setSelectedSemester(e.target.value === 'all' ? 'all' : parseInt(e.target.value))}
              className="studelle-input appearance-none bg-studelle-cream border-studelle-emerald/10 shadow-xl"
            >
-              <option value="all">Semua Semester</option>
+              <option value="all">{language === 'en' ? 'All Semesters' : 'Semua Semester'}</option>
               {semesters.map(s => <option key={s} value={s}>Semester {s}</option>)}
            </select>
         </div>
@@ -498,8 +532,12 @@ const Transcript = () => {
                   <FileText size={20} />
                </div>
                <div>
-                  <h3 className="text-lg font-serif font-bold text-studelle-emerald leading-none">Lembar Transkrip</h3>
-                  <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">Dokumen Resmi Terverifikasi Sistem</p>
+                  <h3 className="text-lg font-serif font-bold text-studelle-emerald leading-none">
+                    {language === 'en' ? 'Academic Transcript' : 'Lembar Transkrip'}
+                  </h3>
+                  <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
+                    {language === 'en' ? 'Official System-Verified Document' : 'Dokumen Resmi Terverifikasi Sistem'}
+                  </p>
                </div>
             </div>
             <button 
@@ -510,10 +548,10 @@ const Transcript = () => {
               {downloadingPDF ? (
                 <>
                   <Loader2 size={14} className="animate-spin" />
-                  Memproses...
+                  {language === 'en' ? 'Generating...' : 'Memproses...'}
                 </>
               ) : (
-                "Cetak Transkrip"
+                language === 'en' ? 'Print Transcript' : 'Cetak Transkrip'
               )}
             </button>
          </div>
@@ -522,14 +560,14 @@ const Transcript = () => {
             <table className="w-full text-left border-collapse">
                 <thead>
                     <tr className="border-b border-studelle-emerald/10 text-studelle-emerald/60 text-[10px] font-bold tracking-wider uppercase bg-studelle-emerald/5">
-                       <th className="px-4 py-3">KODE</th>
-                       <th className="px-4 py-3">MATAKULIAH</th>
-                       <th className="px-4 py-3 text-center">SKS</th>
-                       <th className="px-4 py-3 text-center">NILAI</th>
-                       <th className="px-4 py-3 text-center">BOBOT</th>
-                       <th className="px-4 py-3 text-center">MUTU</th>
-                       <th className="px-4 py-3 text-center">KET</th>
-                       <th className="px-4 py-3 text-right">AKSI</th>
+                       <th className="px-4 py-3">{language === 'en' ? 'CODE' : 'KODE'}</th>
+                       <th className="px-4 py-3">{language === 'en' ? 'COURSE MODULE' : 'MATAKULIAH'}</th>
+                       <th className="px-4 py-3 text-center">{language === 'en' ? 'CREDITS' : 'SKS'}</th>
+                       <th className="px-4 py-3 text-center">{language === 'en' ? 'GRADE' : 'NILAI'}</th>
+                       <th className="px-4 py-3 text-center">{language === 'en' ? 'POINT' : 'BOBOT'}</th>
+                       <th className="px-4 py-3 text-center">{language === 'en' ? 'QUALITY' : 'MUTU'}</th>
+                       <th className="px-4 py-3 text-center">{language === 'en' ? 'STATUS' : 'KET'}</th>
+                       <th className="px-4 py-3 text-right">{language === 'en' ? 'ACTIONS' : 'AKSI'}</th>
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-studelle-emerald/5">
@@ -550,10 +588,12 @@ const Transcript = () => {
                            </td>
                            <td className="px-4 py-3">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="text-xs font-serif font-bold text-studelle-emerald">{grade.courseName}</p>
+                                <p className="text-xs font-serif font-bold text-studelle-emerald">
+                                  {translateCourseName(grade.courseName || '', language) || grade.courseName}
+                                </p>
                                 {(grade.courseName?.toLowerCase().includes('revisi') || grade.isRevisi) && (
                                   <span className="text-[9px] font-sans font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 uppercase tracking-tight">
-                                    Versi Revisi
+                                    {language === 'en' ? 'Revised' : 'Versi Revisi'}
                                   </span>
                                 )}
                               </div>
@@ -610,7 +650,9 @@ const Transcript = () => {
                                   ? "bg-red-50 text-red-500 border-red-100" 
                                   : "bg-studelle-emerald text-white border-studelle-emerald"
                               )}>
-                                {(grade.letterGrade === 'E' || grade.point === 0) ? 'TL' : 'LL'}
+                                {(grade.letterGrade === 'E' || grade.point === 0) 
+                                  ? (language === 'en' ? 'FAIL' : 'TL') 
+                                  : (language === 'en' ? 'PASS' : 'LL')}
                               </span>
                            </td>
                            <td className="px-4 py-3 text-right">
@@ -635,14 +677,14 @@ const Transcript = () => {
                                   <>
                                     <button 
                                       onClick={() => startEdit(grade)}
-                                      title="Edit Record"
+                                      title={language === 'en' ? "Edit Record" : "Ubah Data"}
                                       className="w-7 h-7 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-studelle-gold hover:bg-white transition-all shadow-sm border border-transparent hover:border-studelle-gold/20"
                                     >
                                        <Edit3 size={14} />
                                     </button>
                                     <button 
                                       onClick={() => handleDelete(grade.id)}
-                                      title="Hapus Record"
+                                      title={language === 'en' ? "Delete Record" : "Hapus Record"}
                                       className="w-7 h-7 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-red-500 hover:bg-white transition-all shadow-sm border border-transparent hover:border-red-100"
                                     >
                                        <Trash2 size={14} />
@@ -660,7 +702,9 @@ const Transcript = () => {
                           <div className="w-24 h-24 bg-studelle-emerald/5 rounded-[3rem] mx-auto flex items-center justify-center text-studelle-emerald/10 shadow-inner">
                             <FileText size={48} />
                           </div>
-                          <p className="text-xl font-serif font-medium text-studelle-emerald/40">Belum ada data transkrip yang tersinkronisasi.</p>
+                          <p className="text-xl font-serif font-medium text-studelle-emerald/40">
+                            {language === 'en' ? 'No academic transcript records synchronised yet.' : 'Belum ada data transkrip yang tersinkronisasi.'}
+                          </p>
                        </td>
                     </tr>
                   )}

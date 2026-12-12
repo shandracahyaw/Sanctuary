@@ -7,6 +7,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { Shell } from './components/layout/Shell';
 import { AuthProvider, useAuth } from '@/src/contexts/AuthContext';
 import { SidebarProvider } from '@/src/contexts/SidebarContext';
+import { LanguageProvider, useLanguage } from '@/src/contexts/LanguageContext';
 import { Login } from './components/auth/Login';
 import Dashboard from './pages/Dashboard';
 import Curriculum from './pages/Curriculum';
@@ -63,9 +64,11 @@ const AppContent = () => {
 export default function App() {
   return (
     <AuthProvider>
-      <SidebarProvider>
-        <AppContent />
-      </SidebarProvider>
+      <LanguageProvider>
+        <SidebarProvider>
+          <AppContent />
+        </SidebarProvider>
+      </LanguageProvider>
     </AuthProvider>
   );
 }

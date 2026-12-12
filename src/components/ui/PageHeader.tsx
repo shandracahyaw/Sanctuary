@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth } from '@/src/contexts/AuthContext';
-import { getIndonesianDate } from '@/src/lib/dateUtils';
+import { useLanguage } from '@/src/contexts/LanguageContext';
+import { LanguageToggle } from '@/src/components/ui/LanguageToggle';
 import { ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -9,22 +10,52 @@ interface PageHeaderProps {
   showStatus?: boolean;
 }
 
+const TITLE_TRANSLATIONS: Record<string, { id: string; en: string }> = {
+  'beranda': { id: 'Beranda', en: 'Dashboard' },
+  'dashboard': { id: 'Beranda', en: 'Dashboard' },
+  'kurikulum': { id: 'Kurikulum', en: 'Academic Curriculum' },
+  'informasi kurikulum': { id: 'Informasi Kurikulum', en: 'Academic Curriculum' },
+  'evaluasi tuton': { id: 'Evaluasi Tuton', en: 'Tuton Evaluation' },
+  'evaluasi sesi': { id: 'Evaluasi Sesi', en: 'Session Evaluation' },
+  'jadwal & evaluasi uas': { id: 'Jadwal & Evaluasi UAS', en: 'Examination Timetable & Results' },
+  'jadwal & hasil uas': { id: 'Jadwal & Hasil UAS', en: 'Examination Timetable & Results' },
+  'uas / ujian': { id: 'UAS / Ujian', en: 'Examinations' },
+  'kartu hasil studi': { id: 'Kartu Hasil Studi', en: 'Semester Grade Report (KHS)' },
+  'khs': { id: 'KHS', en: 'Semester Grade Report (KHS)' },
+  'peta bidang ilmu': { id: 'Peta Bidang Ilmu', en: 'Academic Subject Map' },
+  'transkrip nilai': { id: 'Transkrip Nilai', en: 'Academic Transcript' },
+  'transkrip akademik': { id: 'Transkrip Akademik', en: 'Academic Transcript' },
+  'transkrip': { id: 'Transkrip', en: 'Academic Transcript' },
+  'pusat unduhan': { id: 'Pusat Unduhan', en: 'Download Centre' },
+  'unduhan': { id: 'Unduhan', en: 'Download Centre' },
+  'profil pengguna': { id: 'Profil Pengguna', en: 'User Profile' },
+  'profil': { id: 'Profil', en: 'User Profile' },
+};
+
 export const PageHeader = ({ title, showStatus = false }: PageHeaderProps) => {
   const { profile, user } = useAuth();
+  const { language, formatAcademicDate } = useLanguage();
   const displayName = profile?.displayName || user?.displayName || 'User';
   const photoURL = profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=064e3b&color=fff`;
-  const today = getIndonesianDate();
+  const today = formatAcademicDate(new Date(), language);
+
+  // Compute translated title if known (case-insensitive)
+  const normalizedKey = title.trim().toLowerCase();
+  const matched = TITLE_TRANSLATIONS[normalizedKey];
+  const displayTitle = matched 
+    ? (language === 'en' ? matched.en : matched.id)
+    : title;
 
   return (
     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
       <div className="space-y-1">
         <div className="flex items-center gap-4">
           <div className="w-1.5 h-8 bg-studelle-accent rounded-full animate-pulse" />
-          <h2 className="text-4xl md:text-5xl font-serif font-bold tracking-tight text-studelle-cream">{title}</h2>
+          <h2 className="text-4xl md:text-5xl font-serif font-bold tracking-tight text-studelle-cream">{displayTitle}</h2>
         </div>
         {profile?.currentPhaseLabel && (
           <p className="text-[10px] font-black tracking-[0.3em] text-[#FDFBD3] uppercase italic ml-5 opacity-90">
-            {profile.currentPhaseLabel}
+            {language === 'en' ? profile.currentPhaseLabel.replace(/PERIODE/gi, 'PERIOD').replace(/REGISTRASI/gi, 'REGISTRATION').replace(/EVALUASI/gi, 'EVALUATION') : profile.currentPhaseLabel}
           </p>
         )}
       </div>
@@ -32,8 +63,10 @@ export const PageHeader = ({ title, showStatus = false }: PageHeaderProps) => {
       <motion.div 
         initial={{ opacity: 0, x: 20 }}
         animate={{ opacity: 1, x: 0 }}
-        className="flex items-center gap-4 opacity-90 self-end md:self-auto"
+        className="flex items-center gap-3 sm:gap-4 opacity-90 self-end md:self-auto"
       >
+        <LanguageToggle variant="pill" className="shrink-0" />
+
         <div className="text-right">
           <p className="text-sm font-serif font-bold tracking-wide text-studelle-cream">{displayName}</p>
           <p className="text-[10px] font-medium tracking-[0.15em] text-studelle-gold uppercase">{today}</p>

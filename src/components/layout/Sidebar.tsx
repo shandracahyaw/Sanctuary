@@ -17,26 +17,29 @@ import {
 import { cn } from '@/src/lib/utils';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useSidebar } from '@/src/contexts/SidebarContext';
+import { useLanguage } from '@/src/contexts/LanguageContext';
+import { LanguageToggle } from '@/src/components/ui/LanguageToggle';
 import { motion, AnimatePresence } from 'motion/react';
-
-const navItems = [
-  { icon: LayoutDashboard, label: 'Beranda', path: '/' },
-  { icon: BookOpen, label: 'Kurikulum', path: '/kurikulum' },
-  { icon: ClipboardCheck, label: 'EVALUASI TUTON', path: '/evaluasi' },
-  { icon: CalendarCheck, label: 'UAS / Ujian', path: '/uas' },
-  { icon: FileSpreadsheet, label: 'KHS', path: '/khs' },
-  { icon: Compass, label: 'Peta Bidang Ilmu', path: '/peta-bidang-ilmu' },
-  { icon: FileText, label: 'Transkrip', path: '/transkrip' },
-  { icon: Download, label: 'Unduhan', path: '/unduhan' },
-  { icon: UserIcon, label: 'Profil', path: '/profil' },
-];
 
 export const Sidebar = ({ className }: { className?: string }) => {
   const { profile, logout, user } = useAuth();
   const { isCollapsed, toggleSidebar } = useSidebar();
+  const { language, t } = useLanguage();
   const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
   const displayName = profile?.displayName || user?.displayName || 'User';
   const photoURL = profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=064e3b&color=fff`;
+
+  const navItems = [
+    { icon: LayoutDashboard, label: language === 'en' ? 'Dashboard' : 'Beranda', path: '/' },
+    { icon: BookOpen, label: language === 'en' ? 'Curriculum' : 'Kurikulum', path: '/kurikulum' },
+    { icon: ClipboardCheck, label: language === 'en' ? 'Tuton Evaluation' : 'Evaluasi Tuton', path: '/evaluasi' },
+    { icon: CalendarCheck, label: language === 'en' ? 'Examinations' : 'UAS / Ujian', path: '/uas' },
+    { icon: FileSpreadsheet, label: language === 'en' ? 'Grade Report' : 'Kartu Hasil Studi', path: '/khs' },
+    { icon: Compass, label: language === 'en' ? 'Subject Map' : 'Peta Bidang Ilmu', path: '/peta-bidang-ilmu' },
+    { icon: FileText, label: language === 'en' ? 'Transcript' : 'Transkrip Nilai', path: '/transkrip' },
+    { icon: Download, label: language === 'en' ? 'Downloads' : 'Pusat Unduhan', path: '/unduhan' },
+    { icon: UserIcon, label: language === 'en' ? 'Profile' : 'Profil', path: '/profil' },
+  ];
 
   return (
     <aside className={cn(
@@ -95,7 +98,17 @@ export const Sidebar = ({ className }: { className?: string }) => {
         ))}
       </nav>
 
-      <div className="mt-auto pt-8 border-t border-white/10 space-y-6">
+      <div className="mt-auto pt-6 border-t border-white/10 space-y-5">
+        {/* Language Switcher */}
+        <div className={cn("flex transition-all", isCollapsed ? "justify-center" : "justify-between items-center px-1")}>
+          {!isCollapsed && (
+            <span className="text-[10px] font-bold tracking-widest text-white/40 uppercase">
+              {language === 'en' ? 'Language' : 'Bahasa'}
+            </span>
+          )}
+          <LanguageToggle variant={isCollapsed ? 'compact' : 'pill'} />
+        </div>
+
         <div className={cn(
           "flex items-center px-2 transition-all",
           isCollapsed ? "justify-center" : "gap-4"
@@ -115,20 +128,22 @@ export const Sidebar = ({ className }: { className?: string }) => {
               className="overflow-hidden"
             >
               <p className="text-xs font-bold text-white truncate">{displayName}</p>
-              <p className="text-[9px] text-white/30 tracking-wider">Mahasiswa</p>
+              <p className="text-[9px] text-white/30 tracking-wider">
+                {language === 'en' ? 'Undergraduate' : 'Mahasiswa'}
+              </p>
             </motion.div>
           )}
         </div>
 
         <div className={cn(
-          "flex items-center px-2 pt-2 transition-all",
+          "flex items-center px-2 pt-1 transition-all",
           isCollapsed ? "flex-col gap-8" : "justify-between"
         )}>
           {/* Central UI/UX Interaction: Navigation arrow at bottom */}
           <button 
             onClick={toggleSidebar}
             className="w-14 h-14 rounded-[1.25rem] bg-white/10 flex items-center justify-center text-white hover:text-studelle-gold hover:bg-white/20 transition-all cursor-pointer shadow-2xl active:scale-90 group/toggle"
-            title={isCollapsed ? "Buka Navigasi" : "Tutup Navigasi"}
+            title={isCollapsed ? (language === 'en' ? "Open Navigation" : "Buka Navigasi") : (language === 'en' ? "Collapse Navigation" : "Tutup Navigasi")}
           >
             <ChevronLeft size={28} className={cn("transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]", isCollapsed && "rotate-180")} />
           </button>
@@ -139,7 +154,7 @@ export const Sidebar = ({ className }: { className?: string }) => {
               "text-white/30 hover:text-red-400 transition-all cursor-pointer p-4 rounded-2xl hover:bg-red-500/10 group/logout",
               isCollapsed && ""
             )}
-            title="Keluar dari Sistem"
+            title={language === 'en' ? "Sign Out" : "Keluar dari Sistem"}
           >
             <LogOut size={24} className="group-hover/logout:scale-110 transition-transform duration-300" />
           </button>
@@ -151,9 +166,9 @@ export const Sidebar = ({ className }: { className?: string }) => {
         {showLogoutConfirm && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 md:p-12">
             <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }} 
+              exit={{ opacity: 0 }} 
               onClick={() => setShowLogoutConfirm(false)}
               className="absolute inset-0 bg-studelle-emerald-dark/95 backdrop-blur-3xl"
             />
@@ -167,9 +182,13 @@ export const Sidebar = ({ className }: { className?: string }) => {
                   <LogOut size={44} />
                </div>
                <div className="space-y-4">
-                  <h3 className="text-4xl font-serif font-bold text-studelle-emerald italic">Ingin keluar dari sistem?</h3>
+                  <h3 className="text-4xl font-serif font-bold text-studelle-emerald italic">
+                    {language === 'en' ? 'Sign out of portal?' : 'Ingin keluar dari sistem?'}
+                  </h3>
                   <p className="text-sm font-medium text-studelle-emerald/40 leading-relaxed uppercase tracking-widest px-8">
-                    Pastikan semua data akademik anda telah tersinkronisasi sebelum meninggalkan portal.
+                    {language === 'en' 
+                      ? 'Ensure all your academic information is synchronised before concluding your session.'
+                      : 'Pastikan semua data akademik anda telah tersinkronisasi sebelum meninggalkan portal.'}
                   </p>
                </div>
                <div className="flex flex-col md:flex-row gap-4">
@@ -177,13 +196,13 @@ export const Sidebar = ({ className }: { className?: string }) => {
                     onClick={() => setShowLogoutConfirm(false)}
                     className="flex-1 h-14 rounded-2xl border-2 border-studelle-emerald/10 text-studelle-emerald text-[10px] font-bold tracking-widest uppercase hover:bg-studelle-emerald/5 transition-all"
                   >
-                    Batal
+                    {language === 'en' ? 'Cancel' : 'Batal'}
                   </button>
                   <button 
                     onClick={logout}
                     className="flex-1 h-14 rounded-2xl bg-studelle-emerald text-white text-[10px] font-bold tracking-widest uppercase hover:bg-studelle-accent shadow-xl shadow-studelle-emerald/20 transition-all flex items-center justify-center gap-3"
                   >
-                    <span>Ya, Keluar Sekarang</span>
+                    <span>{language === 'en' ? 'Sign Out Now' : 'Ya, Keluar Sekarang'}</span>
                   </button>
                </div>
             </motion.div>

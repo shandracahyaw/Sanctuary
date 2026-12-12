@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Save, User as UserIcon, ShieldCheck, Loader2, LogOut, Camera, Heart } from 'lucide-react';
 import { useAuth } from '@/src/contexts/AuthContext';
+import { useLanguage } from '@/src/contexts/LanguageContext';
 import { saveUserProfile } from '@/src/services/firestoreService';
 import { cn } from '@/src/lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
@@ -8,6 +9,8 @@ import { PageHeader } from '@/src/components/ui/PageHeader';
 
 const Profile = () => {
   const { user, username, userId, profile, refreshProfile, logout, setProfileState } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [submitting, setSubmitting] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -69,7 +72,7 @@ const Profile = () => {
     if (file) {
       // Check file size (Firestore limit is 1MB for whole doc, keep image small)
       if (file.size > 800000) {
-        alert('Foto terlalu besar. Silakan pilih foto di bawah 800KB.');
+        alert(isEn ? 'Photo is too large. Please select a photo under 800KB.' : 'Foto terlalu besar. Silakan pilih foto di bawah 800KB.');
         return;
       }
 
@@ -92,7 +95,7 @@ const Profile = () => {
 
   return (
     <div className="space-y-8 pb-16 pt-4">
-      <PageHeader title="Profil Pengguna" showStatus />
+      <PageHeader title={isEn ? "User Profile" : "Profil Pengguna"} showStatus />
 
       {/* Main Profile Info Card */}
       <div className="studelle-card p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 md:gap-8 relative overflow-hidden ring-1 ring-white/10 shadow-xl">
@@ -129,9 +132,15 @@ const Profile = () => {
         <div className="flex-1 space-y-4 text-center md:text-left w-full">
            <div className="space-y-2">
               <div className="flex flex-wrap justify-center md:justify-start items-center gap-2">
-                 <span className="bg-studelle-emerald text-white px-3 py-1 rounded-lg text-[10px] font-bold tracking-wider">Mahasiswa</span>
-                 <span className="border border-studelle-emerald/20 px-3 py-1 rounded-lg text-[10px] font-bold tracking-wider text-studelle-emerald opacity-70">NIM #{profile?.nim}</span>
-                 <span className="bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 rounded-lg text-[10px] font-bold tracking-wider">UPBJJ-UT MAKASSAR</span>
+                 <span className="bg-studelle-emerald text-white px-3 py-1 rounded-lg text-[10px] font-bold tracking-wider">
+                   {isEn ? 'Student' : 'Mahasiswa'}
+                 </span>
+                 <span className="border border-studelle-emerald/20 px-3 py-1 rounded-lg text-[10px] font-bold tracking-wider text-studelle-emerald opacity-70">
+                   NIM #{profile?.nim}
+                 </span>
+                 <span className="bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 rounded-lg text-[10px] font-bold tracking-wider">
+                   UPBJJ-UT MAKASSAR
+                 </span>
               </div>
               <h1 className="text-3xl md:text-5xl font-serif font-bold text-studelle-emerald tracking-tight">
                 {profile?.displayName}
@@ -139,16 +148,28 @@ const Profile = () => {
               {username && (
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-amber-50 border border-amber-200 rounded-full text-[9px] text-amber-600 font-bold uppercase tracking-wider mt-1">
                   <span className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse"></span>
-                  Metode Login: Username Lokal
+                  {isEn ? 'Sign-in Method: Local Username' : 'Metode Login: Username Lokal'}
                 </div>
               )}
            </div>
            
            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <MiniStat label="Status" value={profile?.status} />
-              <MiniStat label="Semester" value={`Semester ${profile?.semester}`} />
-              <MiniStat label="Fakultas" value={profile?.faculty || '-'} />
-              <MiniStat label="Program Studi" value={profile?.programStudy || '-'} />
+              <MiniStat 
+                label={isEn ? "Status" : "Status"} 
+                value={isEn ? (profile?.status === 'Aktif' ? 'Active' : profile?.status === 'Cuti' ? 'On Leave' : 'Inactive') : (profile?.status || 'Aktif')} 
+              />
+              <MiniStat 
+                label={isEn ? "Term" : "Semester"} 
+                value={isEn ? `Term ${profile?.semester || 1}` : `Semester ${profile?.semester || 1}`} 
+              />
+              <MiniStat 
+                label={isEn ? "Faculty" : "Fakultas"} 
+                value={profile?.faculty || '-'} 
+              />
+              <MiniStat 
+                label={isEn ? "Programme of Study" : "Program Studi"} 
+                value={profile?.programStudy || '-'} 
+              />
            </div>
         </div>
       </div>
@@ -161,38 +182,50 @@ const Profile = () => {
                  <UserIcon size={20} />
               </div>
               <div>
-                 <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">Sinkronisasi Identitas</h3>
-                 <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">Perbarui Informasi Profil Secara Real-time</p>
+                 <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">
+                   {isEn ? 'Identity Synchronisation' : 'Sinkronisasi Identitas'}
+                 </h3>
+                 <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
+                   {isEn ? 'Update Profile Details in Real-time' : 'Perbarui Informasi Profil Secara Real-time'}
+                 </p>
               </div>
            </div>
 
            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <InputGroup label="Nama Lengkap" value={formData.displayName} onChange={(v) => setFormData({...formData, displayName: v})} />
+              <InputGroup label={isEn ? "Full Name" : "Nama Lengkap"} value={formData.displayName} onChange={(v) => setFormData({...formData, displayName: v})} />
               <InputGroup label="Username" value={formData.username} onChange={(v) => setFormData({...formData, username: v})} />
-              <InputGroup label="Nomor Induk Mahasiswa (NIM)" value={formData.nim} onChange={(v) => setFormData({...formData, nim: v})} />
-              <InputGroup label="Fakultas" value={formData.faculty} onChange={(v) => setFormData({...formData, faculty: v})} />
-              <InputGroup label="Program Studi" value={formData.programStudy} onChange={(v) => setFormData({...formData, programStudy: v})} />
+              <InputGroup label={isEn ? "Student ID (NIM)" : "Nomor Induk Mahasiswa (NIM)"} value={formData.nim} onChange={(v) => setFormData({...formData, nim: v})} />
+              <InputGroup label={isEn ? "Faculty" : "Fakultas"} value={formData.faculty} onChange={(v) => setFormData({...formData, faculty: v})} />
+              <InputGroup label={isEn ? "Programme of Study" : "Program Studi"} value={formData.programStudy} onChange={(v) => setFormData({...formData, programStudy: v})} />
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                   <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Semester</label>
+                   <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+                     {isEn ? 'Term' : 'Semester'}
+                   </label>
                    <select 
                      value={formData.semester}
                      onChange={(e) => setFormData({...formData, semester: parseInt(e.target.value)})}
                      className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10"
                    >
-                     {[1,2,3,4,5,6,7,8].map(s => <option key={s} value={s}>Semester {s}</option>)}
+                     {[1,2,3,4,5,6,7,8].map(s => (
+                       <option key={s} value={s}>
+                         {isEn ? `Term ${s}` : `Semester ${s}`}
+                       </option>
+                     ))}
                    </select>
                 </div>
                 <div className="space-y-1.5">
-                   <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Status Akademik</label>
+                   <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+                     {isEn ? 'Academic Status' : 'Status Akademik'}
+                   </label>
                    <select 
                      value={formData.status}
                      onChange={(e) => setFormData({...formData, status: e.target.value})}
                      className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10"
                    >
-                     <option>Aktif</option>
-                     <option>Cuti</option>
-                     <option>Non-Aktif</option>
+                     <option value="Aktif">{isEn ? 'Active' : 'Aktif'}</option>
+                     <option value="Cuti">{isEn ? 'On Leave' : 'Cuti'}</option>
+                     <option value="Non-Aktif">{isEn ? 'Inactive' : 'Non-Aktif'}</option>
                    </select>
                 </div>
               </div>
@@ -202,9 +235,9 @@ const Profile = () => {
               <button 
                 onClick={handleSave}
                 disabled={submitting}
-                className="studelle-button w-full md:w-auto h-11 px-8 text-xs font-bold"
+                className="studelle-button w-full md:w-auto h-11 px-8 text-xs font-bold cursor-pointer"
               >
-                 {submitting ? <Loader2 size={18} className="animate-spin" /> : "Simpan Perubahan"}
+                 {submitting ? <Loader2 size={18} className="animate-spin" /> : (isEn ? "Save Changes" : "Simpan Perubahan")}
               </button>
            </div>
         </div>
@@ -214,27 +247,37 @@ const Profile = () => {
            <div className="studelle-card p-6 space-y-4 bg-studelle-emerald text-white group cursor-pointer hover:bg-studelle-accent transition-all duration-500 overflow-hidden relative border-none shadow-xl">
               <ShieldCheck size={90} className="absolute -bottom-6 -right-6 opacity-10 group-hover:scale-110 transition-transform duration-700" />
               <div className="relative z-10 space-y-3">
-                 <h4 className="text-xl font-serif font-bold leading-tight">Keamanan Akun</h4>
+                 <h4 className="text-xl font-serif font-bold leading-tight">
+                   {isEn ? 'Account Security' : 'Keamanan Akun'}
+                 </h4>
                  <p className="text-xs font-medium text-white/60 leading-relaxed">
-                   Kelola kredensial dan otentikasi untuk melindungi data akademik anda secara aman.
+                   {isEn 
+                     ? 'Manage credentials and authentication to protect your academic records securely.'
+                     : 'Kelola kredensial dan otentikasi untuk melindungi data akademik anda secara aman.'}
                  </p>
-                 <button className="text-[10px] font-bold tracking-widest border-b border-white/30 pb-0.5 mt-2 group-hover:border-white transition-all uppercase">Kelola Keamanan</button>
+                 <button className="text-[10px] font-bold tracking-widest border-b border-white/30 pb-0.5 mt-2 group-hover:border-white transition-all uppercase cursor-pointer">
+                   {isEn ? 'Manage Security' : 'Kelola Keamanan'}
+                 </button>
               </div>
            </div>
 
            <div className="studelle-card p-6 space-y-4 border-studelle-emerald/10 flex flex-col justify-between shadow-lg">
               <div className="space-y-2">
-                 <h4 className="text-xl font-serif font-bold text-studelle-emerald">Logout</h4>
+                 <h4 className="text-xl font-serif font-bold text-studelle-emerald">
+                   {isEn ? 'Sign Out' : 'Logout'}
+                 </h4>
                  <p className="text-xs font-medium text-studelle-emerald/50 leading-relaxed">
-                   Selesaikan sesi akademik saat ini dan amankan portal anda.
+                   {isEn 
+                     ? 'End the current academic session and secure your portal.'
+                     : 'Selesaikan sesi akademik saat ini dan amankan portal anda.'}
                  </p>
               </div>
               <button 
                 onClick={() => setShowLogoutConfirm(true)}
-                className="w-full flex items-center justify-center gap-3 h-11 rounded-xl border-2 border-studelle-emerald text-studelle-emerald text-xs font-bold tracking-wider hover:bg-studelle-emerald hover:text-white transition-all duration-300"
+                className="w-full flex items-center justify-center gap-3 h-11 rounded-xl border-2 border-studelle-emerald text-studelle-emerald text-xs font-bold tracking-wider hover:bg-studelle-emerald hover:text-white transition-all duration-300 cursor-pointer"
               >
                  <LogOut size={16} />
-                 <span>Keluar dari Sistem</span>
+                 <span>{isEn ? 'Sign Out from System' : 'Keluar dari Sistem'}</span>
               </button>
            </div>
         </div>
@@ -261,23 +304,27 @@ const Profile = () => {
                   <LogOut size={32} />
                </div>
                <div className="space-y-2">
-                  <h3 className="text-2xl font-serif font-bold text-studelle-emerald">Selesaikan Sesi Ini?</h3>
+                  <h3 className="text-2xl font-serif font-bold text-studelle-emerald">
+                    {isEn ? 'End This Session?' : 'Selesaikan Sesi Ini?'}
+                  </h3>
                   <p className="text-xs font-medium text-studelle-emerald/60 leading-relaxed tracking-wider px-4">
-                    Portal akademik anda akan terkunci secara otomatis setelah anda keluar.
+                    {isEn 
+                      ? 'Your academic portal will be locked automatically once you sign out.'
+                      : 'Portal akademik anda akan terkunci secara otomatis setelah anda keluar.'}
                   </p>
                </div>
                <div className="flex flex-col sm:flex-row gap-3">
                   <button 
                     onClick={() => setShowLogoutConfirm(false)}
-                    className="flex-1 h-11 rounded-xl border-2 border-studelle-emerald/10 text-studelle-emerald text-[10px] font-bold tracking-widest uppercase hover:bg-studelle-emerald/5 transition-all"
+                    className="flex-1 h-11 rounded-xl border-2 border-studelle-emerald/10 text-studelle-emerald text-[10px] font-bold tracking-widest uppercase hover:bg-studelle-emerald/5 transition-all cursor-pointer"
                   >
-                    Batal
+                    {isEn ? 'Cancel' : 'Batal'}
                   </button>
                   <button 
                     onClick={logout}
-                    className="flex-1 h-11 rounded-xl bg-studelle-emerald text-white text-[10px] font-bold tracking-widest uppercase hover:bg-studelle-accent shadow-md transition-all flex items-center justify-center gap-2"
+                    className="flex-1 h-11 rounded-xl bg-studelle-emerald text-white text-[10px] font-bold tracking-widest uppercase hover:bg-studelle-accent shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <span>Ya, Saya Ingin Keluar</span>
+                    <span>{isEn ? 'Yes, Sign Out' : 'Ya, Saya Ingin Keluar'}</span>
                   </button>
                </div>
             </motion.div>

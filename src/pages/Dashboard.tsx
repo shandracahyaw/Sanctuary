@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { TrendingUp, Star, CircleCheck, Heart, Award, BookOpen, BarChart2 } from 'lucide-react';
+import { TrendingUp, Star, CircleCheck, Heart, Award, BookOpen, BarChart2, ChevronDown } from 'lucide-react';
 import { useAuth } from '@/src/contexts/AuthContext';
+import { useLanguage } from '@/src/contexts/LanguageContext';
 import { PageHeader } from '@/src/components/ui/PageHeader';
 import { subscribeCourses, subscribeGrades, getEvaluations } from '@/src/services/firestoreService';
 import { cn } from '@/src/lib/utils';
@@ -22,10 +23,12 @@ const ALL_GRADES = ['A', 'A-', 'B', 'B-', 'C', 'C-', 'D', 'E'];
 
 const Dashboard = () => {
   const { user, userId, profile } = useAuth();
+  const { language, t, translateCourseName } = useLanguage();
   const [courses, setCourses] = useState<any[]>([]);
   const [grades, setGrades] = useState<any[]>([]);
   const [evaluationsMap, setEvaluationsMap] = useState<Record<string, any[]>>({});
   const [selectedGrade, setSelectedGrade] = useState<string>('A');
+  const [selectedDonutSem, setSelectedDonutSem] = useState<number | null>(null);
 
   useEffect(() => {
     if (userId) {
@@ -39,6 +42,11 @@ const Dashboard = () => {
   }, [userId]);
 
   // Subscribe evaluations for all active courses to calculate Tuton semester averages
+  // Use stable ID list to ensure continuous real-time synchronization
+  const courseIdsKey = useMemo(() => {
+    return courses.map(c => c.id).sort().join(',');
+  }, [courses]);
+
   useEffect(() => {
     if (userId && courses.length > 0) {
       const unsubs = courses.map(course => 
@@ -51,7 +59,7 @@ const Dashboard = () => {
       );
       return () => unsubs.forEach(u => u());
     }
-  }, [userId, courses]);
+  }, [userId, courseIdsKey]);
 
   // Helper calculation for course final evaluation (tuton) grade
   const getScoreFromList = (list: any[], session: number, type: string) => {
@@ -62,16 +70,36 @@ const Dashboard = () => {
   const isTutonAvailable = (session: number, sem: number, category: string, courseName: string) => {
     if (category === 'BPro') return false;
     const norm = (courseName || '').toLowerCase().trim();
-    const isManajemenGeneral = norm.includes('manajemen') && !norm.includes('sistem informasi');
-    if (norm.includes('kalkulus diferensial') || norm.includes('pengantar bisnis') || isManajemenGeneral) {
+
+    // Sistem Informasi Manajemen / MIS rule: ONLY sessions 1, 2, 4, 6, 8
+    const isSIManajemen = 
+      (norm.includes('sistem informasi') && norm.includes('manajemen')) ||
+      (norm.includes('information system') && norm.includes('management')) ||
+      (norm.includes('sim') && (norm.includes('manajemen') || norm.includes('management'))) ||
+      norm.includes('mis');
+
+    // Manajemen (General) rule: ALL 8 sessions available
+    const isManajemenGeneral = 
+      !isSIManajemen && (
+        norm === 'manajemen' ||
+        norm === 'management' ||
+        norm.includes('pengantar manajemen') ||
+        norm.includes('manajemen umum') ||
+        (norm.includes('manajemen') && !norm.includes('sistem informasi')) ||
+        (norm.includes('management') && !norm.includes('information system'))
+      );
+
+    if (norm.includes('kalkulus diferensial') || norm.includes('calculus') || 
+        norm.includes('pengantar bisnis') || norm.includes('introduction to business') || 
+        isManajemenGeneral) {
       return [1, 2, 3, 4, 5, 6, 7, 8].includes(session);
     }
+
     const isRevisi = norm.includes('revisi') || norm.includes('diulang') || norm.includes('(r)');
     const isRetake = (norm.includes('aljabar linear') || norm.includes('analisis dan perancangan')) && (sem >= 4 || isRevisi);
     const isPancasila = norm.includes('pancasila');
-    const isSIManajemen = norm.includes('sistem informasi') && norm.includes('manajemen');
 
-    if (sem >= 4 || isRevisi || isRetake || isPancasila || isSIManajemen) {
+    if (isSIManajemen || sem >= 4 || isRevisi || isRetake || isPancasila) {
       return [1, 2, 4, 6, 8].includes(session);
     }
     return [1, 2, 3, 4, 5, 6, 7, 8].includes(session);
@@ -85,7 +113,7 @@ const Dashboard = () => {
       const tmkSum = tmkSessions.reduce((sum, s) => sum + getScoreFromList(evalsList, s, 'TMK'), 0);
       return tmkSum / 3;
     } else {
-      const kehSessions = [1, 2, 3, 4, 5, 6, 7, 8].filter(s => isTutonAvailable(s, sem, category, courseName));
+      const kehSessions = [1, 2, 3, 4, 5, 6, 7, 8];
       const tutSessions = [1, 2, 3, 4, 5, 6, 7, 8].filter(s => isTutonAvailable(s, sem, category, courseName));
       const tmkSessions = [3, 5, 7];
 
@@ -101,16 +129,31 @@ const Dashboard = () => {
     }
   };
 
+  // Robust grade lookup helpers matching course metadata
+  const getGradeSks = (g: any) => {
+    if (g.sks !== undefined && g.sks !== null && Number(g.sks) > 0) return Number(g.sks);
+    const c = courses.find(course => course.id === g.courseId || (course.code && course.code === g.courseCode));
+    return Number(c?.sks || 0);
+  };
+
+  const getGradeSemester = (g: any) => {
+    if (g.semester !== undefined && g.semester !== null && Number(g.semester) > 0) return Number(g.semester);
+    const c = courses.find(course => course.id === g.courseId || (course.code && course.code === g.courseCode));
+    return Number(c?.semester || 1);
+  };
+
+  const getGradeTotalPoint = (g: any) => {
+    const sks = getGradeSks(g);
+    const point = g.point !== undefined && g.point !== null ? Number(g.point) : 0;
+    if (g.totalPoint !== undefined && g.totalPoint !== null && g.totalPoint !== '') {
+      return Number(g.totalPoint);
+    }
+    return sks * point;
+  };
+
   // Calculate IPK and SKS from inputted grades (matches Transkrip/KHS)
-  const totalSksGraded = grades.reduce((acc, grade) => acc + (Number(grade.sks) || 0), 0);
-  const totalMutuGraded = grades.reduce((acc, grade) => {
-    const point = grade.point !== undefined && grade.point !== null ? Number(grade.point) : 0;
-    const sks = Number(grade.sks) || 0;
-    const totalPoint = (grade.totalPoint !== undefined && grade.totalPoint !== null && grade.totalPoint !== '')
-      ? Number(grade.totalPoint)
-      : (sks * point);
-    return acc + totalPoint;
-  }, 0);
+  const totalSksGraded = grades.reduce((acc, grade) => acc + getGradeSks(grade), 0);
+  const totalMutuGraded = grades.reduce((acc, grade) => acc + getGradeTotalPoint(grade), 0);
   const gpaNum = totalSksGraded > 0 ? (totalMutuGraded / totalSksGraded) : 0;
   const gpa = gpaNum.toFixed(2);
 
@@ -121,78 +164,39 @@ const Dashboard = () => {
   const completionRate = Math.min(Math.round((totalSksGraded / targetTotalSks) * 100), 100);
 
   // Calculate latest semester IPS
-  const semestersWithGrades = Array.from(new Set<number>(grades.map(g => {
-    const c = courses.find(course => course.id === g.courseId || course.code === g.courseCode);
-    const s = g.semester || c?.semester;
-    return Number(s || 1);
-  }))).sort((a: number, b: number) => b - a);
-
   const profileSem = Number(profile?.semester) || 1;
-  const latestSem = semestersWithGrades[0] || profileSem;
-  const latestSemGrades = grades.filter(g => {
-    const c = courses.find(course => course.id === g.courseId || course.code === g.courseCode);
-    const s = g.semester || c?.semester;
-    return Number(s) === latestSem;
-  });
-  const latestSemSks = latestSemGrades.reduce((sum, g) => sum + (Number(g.sks) || 0), 0);
-  const latestSemMutu = latestSemGrades.reduce((sum, g) => {
-    const point = g.point !== undefined && g.point !== null ? Number(g.point) : 0;
-    const sks = Number(g.sks) || 0;
-    const totalPoint = (g.totalPoint !== undefined && g.totalPoint !== null && g.totalPoint !== '')
-      ? Number(g.totalPoint)
-      : (sks * point);
-    return sum + totalPoint;
-  }, 0);
-  const latestIpsNum = latestSemSks > 0 ? (latestSemMutu / latestSemSks) : 0;
-  const latestIps = latestIpsNum.toFixed(2);
+  const semestersWithGrades = Array.from(new Set<number>(grades.map(g => getGradeSemester(g)))).sort((a: number, b: number) => b - a);
+  const defaultLatestSem = semestersWithGrades.includes(profileSem) ? profileSem : (semestersWithGrades[0] || profileSem);
+  const currentDonutSem = selectedDonutSem !== null ? selectedDonutSem : defaultLatestSem;
+
+  const currentDonutSemGrades = grades.filter(g => getGradeSemester(g) === currentDonutSem);
+  const currentDonutSemSks = currentDonutSemGrades.reduce((sum, g) => sum + getGradeSks(g), 0);
+  const currentDonutSemMutu = currentDonutSemGrades.reduce((sum, g) => sum + getGradeTotalPoint(g), 0);
+  const currentDonutIpsNum = currentDonutSemSks > 0 ? (currentDonutSemMutu / currentDonutSemSks) : 0;
+  const currentDonutIps = currentDonutIpsNum.toFixed(2);
 
   // Chart data calculation per semester
   const maxSemToDisplay = Math.max(
     profileSem,
-    ...grades.map(g => {
-      const c = courses.find(course => course.id === g.courseId || course.code === g.courseCode);
-      return Number(g.semester || c?.semester || 1);
-    }),
+    ...grades.map(g => getGradeSemester(g)),
     4
   );
   
   const chartData = [1, 2, 3, 4, 5, 6, 7, 8]
     .filter(sem => sem <= Math.min(8, Math.max(maxSemToDisplay, 4)))
     .map(sem => {
-      const semGrades = grades.filter(g => {
-        const c = courses.find(course => course.id === g.courseId || course.code === g.courseCode);
-        const s = g.semester || c?.semester;
-        return Number(s) === sem;
-      });
-      const semSks = semGrades.reduce((sum, g) => sum + (Number(g.sks) || 0), 0);
-      const semMutu = semGrades.reduce((sum, g) => {
-        const point = g.point !== undefined && g.point !== null ? Number(g.point) : 0;
-        const sks = Number(g.sks) || 0;
-        const totalPoint = (g.totalPoint !== undefined && g.totalPoint !== null && g.totalPoint !== '')
-          ? Number(g.totalPoint)
-          : (sks * point);
-        return sum + totalPoint;
-      }, 0);
+      const semGrades = grades.filter(g => getGradeSemester(g) === sem);
+      const semSks = semGrades.reduce((sum, g) => sum + getGradeSks(g), 0);
+      const semMutu = semGrades.reduce((sum, g) => sum + getGradeTotalPoint(g), 0);
       const ips = semSks > 0 ? parseFloat((semMutu / semSks).toFixed(2)) : 0;
 
-      const cumGrades = grades.filter(g => {
-        const c = courses.find(course => course.id === g.courseId || course.code === g.courseCode);
-        const s = g.semester || c?.semester;
-        return Number(s) <= sem;
-      });
-      const cumSks = cumGrades.reduce((sum, g) => sum + (Number(g.sks) || 0), 0);
-      const cumMutu = cumGrades.reduce((sum, g) => {
-        const point = g.point !== undefined && g.point !== null ? Number(g.point) : 0;
-        const sks = Number(g.sks) || 0;
-        const totalPoint = (g.totalPoint !== undefined && g.totalPoint !== null && g.totalPoint !== '')
-          ? Number(g.totalPoint)
-          : (sks * point);
-        return sum + totalPoint;
-      }, 0);
+      const cumGrades = grades.filter(g => getGradeSemester(g) <= sem);
+      const cumSks = cumGrades.reduce((sum, g) => sum + getGradeSks(g), 0);
+      const cumMutu = cumGrades.reduce((sum, g) => sum + getGradeTotalPoint(g), 0);
       const ipk = cumSks > 0 ? parseFloat((cumMutu / cumSks).toFixed(2)) : 0;
 
       return {
-        name: `Smt ${sem}`,
+        name: language === 'en' ? `Sem ${sem}` : `Smt ${sem}`,
         IPS: ips,
         IPK: ipk
       };
@@ -210,7 +214,7 @@ const Dashboard = () => {
         avgTuton = parseFloat((sumTuton / semCourses.length).toFixed(2));
       }
       return {
-        name: `Smt ${sem}`,
+        name: language === 'en' ? `Sem ${sem}` : `Smt ${sem}`,
         Tuton: avgTuton
       };
     });
@@ -225,8 +229,8 @@ const Dashboard = () => {
   const filteredCoursesForGrade = grades
     .filter(g => g.letterGrade === selectedGrade)
     .sort((a, b) => {
-      const semA = Number(a.semester) || 0;
-      const semB = Number(b.semester) || 0;
+      const semA = getGradeSemester(a);
+      const semB = getGradeSemester(b);
       if (semA !== semB) {
         return semA - semB;
       }
@@ -237,6 +241,11 @@ const Dashboard = () => {
 
   const getGreeting = () => {
     const hour = new Date().getHours();
+    if (language === 'en') {
+      if (hour >= 5 && hour < 12) return 'Good Morning';
+      if (hour >= 12 && hour < 17) return 'Good Afternoon';
+      return 'Good Evening';
+    }
     if (hour >= 5 && hour < 11) return 'Selamat Pagi';
     if (hour >= 11 && hour < 15) return 'Selamat Siang';
     if (hour >= 15 && hour < 18) return 'Selamat Sore';
@@ -245,13 +254,15 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-12 pb-20 pt-6">
-      <PageHeader title="Beranda" />
+      <PageHeader title={language === 'en' ? "Dashboard" : "Beranda"} />
 
       {/* Greeting */}
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 bg-studelle-gold rounded-full animate-pulse" />
-          <span className="text-[11px] font-semibold tracking-widest text-studelle-gold">Akses Terotomasi MyUT</span>
+          <span className="text-[11px] font-semibold tracking-widest text-studelle-gold">
+            {language === 'en' ? 'Automated MyUT Integration' : 'Akses Terotomasi MyUT'}
+          </span>
         </div>
         <h1 className="text-5xl text-white font-serif font-bold">
           {getGreeting()}, <span className="font-serif italic text-studelle-gold underline decoration-white/20">{profile?.displayName?.split(' ')[0]}</span>
@@ -288,9 +299,9 @@ const Dashboard = () => {
               </div>
               
               <div className="flex flex-wrap gap-4 justify-center md:justify-start">
-                <Badge label="Fakultas" value={profile?.faculty || '-'} />
-                <Badge label="Program Studi" value={profile?.programStudy || '-'} />
-                <Badge label="Semester" value={`Semester ${profile?.semester || 1}`} />
+                <Badge label={language === 'en' ? 'Faculty' : 'Fakultas'} value={profile?.faculty || '-'} />
+                <Badge label={language === 'en' ? 'Major' : 'Program Studi'} value={profile?.programStudy || '-'} />
+                <Badge label={language === 'en' ? 'Term' : 'Semester'} value={language === 'en' ? `Semester ${profile?.semester || 1}` : `Semester ${profile?.semester || 1}`} />
                 <Badge label="UPBJJ-UT" value="MAKASSAR" />
               </div>
             </div>
@@ -306,8 +317,12 @@ const Dashboard = () => {
                     <TrendingUp size={24} />
                   </div>
                   <div>
-                    <h3 className="text-xl font-serif font-bold text-studelle-emerald">Perkembangan IPK/IPS</h3>
-                    <p className="text-[11px] font-medium tracking-wide text-studelle-emerald/40">IPS (Batang Biru) & IPK (Garis Emas)</p>
+                    <h3 className="text-xl font-serif font-bold text-studelle-emerald">
+                      {language === 'en' ? 'GPA & Term Progression' : 'Perkembangan IPK/IPS'}
+                    </h3>
+                    <p className="text-[11px] font-medium tracking-wide text-studelle-emerald/40">
+                      {language === 'en' ? 'Term GPA (Blue Bars) & Cumulative GPA (Gold Line)' : 'IPS (Batang Biru) & IPK (Garis Emas)'}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -319,12 +334,16 @@ const Dashboard = () => {
                       <Star size={32} />
                     </div>
                     <div className="text-center">
-                      <p className="text-base font-serif font-medium text-studelle-emerald">Belum ada data nilai terdaftar</p>
-                      <p className="text-xs font-medium text-studelle-emerald/40 mt-1">Input nilai pada menu KHS untuk menampilkan grafik perkembangan</p>
+                      <p className="text-base font-serif font-medium text-studelle-emerald">
+                        {language === 'en' ? 'No academic grades registered yet' : 'Belum ada data nilai terdaftar'}
+                      </p>
+                      <p className="text-xs font-medium text-studelle-emerald/40 mt-1">
+                        {language === 'en' ? 'Enter grades in Grade Card (KHS) to display progression chart' : 'Input nilai pada menu KHS untuk menampilkan grafik perkembangan'}
+                      </p>
                     </div>
                   </div>
                 ) : (
-                  <ResponsiveContainer width="100%" height={280}>
+                  <ResponsiveContainer key={`gpa-chart-${JSON.stringify(chartData)}`} width="100%" height={280}>
                     <ComposedChart data={chartData} margin={{ top: 20, right: 20, bottom: 20, left: -10 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#0055A515" vertical={false} />
                       <XAxis 
@@ -357,14 +376,14 @@ const Dashboard = () => {
                       />
                       <Bar 
                         dataKey="IPS" 
-                        name="IPS (Semester)" 
+                        name={language === 'en' ? 'Term GPA' : 'IPS (Semester)'} 
                         fill="#0055A5" 
                         radius={[8, 8, 0, 0]} 
                         maxBarSize={40}
                       />
                       <Line 
                         dataKey="IPK" 
-                        name="IPK (Kumulatif)" 
+                        name={language === 'en' ? 'Cumulative GPA' : 'IPK (Kumulatif)'} 
                         type="monotone" 
                         stroke="#FFD100" 
                         strokeWidth={3} 
@@ -385,8 +404,12 @@ const Dashboard = () => {
                     <BarChart2 size={24} />
                   </div>
                   <div>
-                    <h3 className="text-xl font-serif font-bold text-studelle-emerald">Progress Evaluasi Tuton</h3>
-                    <p className="text-[11px] font-medium tracking-wide text-studelle-emerald/40">Rata-Rata Nilai Akhir Tuton per Semester</p>
+                    <h3 className="text-xl font-serif font-bold text-studelle-emerald">
+                      {language === 'en' ? 'Tuton Evaluation Progression' : 'Progress Evaluasi Tuton'}
+                    </h3>
+                    <p className="text-[11px] font-medium tracking-wide text-studelle-emerald/40">
+                      {language === 'en' ? 'Average Final Tuton Score per Semester' : 'Rata-Rata Nilai Akhir Tuton per Semester'}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -398,12 +421,16 @@ const Dashboard = () => {
                       <Star size={32} />
                     </div>
                     <div className="text-center">
-                      <p className="text-base font-serif font-medium text-studelle-emerald">Belum ada data evaluasi tuton</p>
-                      <p className="text-xs font-medium text-studelle-emerald/40 mt-1">Input data pada menu EVALUASI TUTON</p>
+                      <p className="text-base font-serif font-medium text-studelle-emerald">
+                        {language === 'en' ? 'No tuton evaluation records found' : 'Belum ada data evaluasi tuton'}
+                      </p>
+                      <p className="text-xs font-medium text-studelle-emerald/40 mt-1">
+                        {language === 'en' ? 'Enter session scores in TUTON EVALUATION' : 'Input data pada menu EVALUASI TUTON'}
+                      </p>
                     </div>
                   </div>
                 ) : (
-                  <ResponsiveContainer width="100%" height={280}>
+                  <ResponsiveContainer key={`tuton-chart-${JSON.stringify(tutonChartData)}`} width="100%" height={280}>
                     <LineChart data={tutonChartData} margin={{ top: 20, right: 20, bottom: 20, left: -10 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#0055A515" vertical={false} />
                       <XAxis 
@@ -429,14 +456,14 @@ const Dashboard = () => {
                         }}
                         itemStyle={{ color: '#FFD100', fontWeight: 'bold' }}
                         labelStyle={{ color: '#fff', fontWeight: 'bold', marginBottom: '4px' }}
-                        formatter={(val: any) => [typeof val === 'number' ? val.toFixed(2) : '0.00', 'Nilai Rata-Rata Tuton']}
+                        formatter={(val: any) => [typeof val === 'number' ? val.toFixed(2) : '0.00', language === 'en' ? 'Tuton Mean Score' : 'Nilai Rata-Rata Tuton']}
                       />
                       <Legend 
                         wrapperStyle={{ paddingTop: '15px', fontSize: '11px', fontWeight: 'bold' }}
                       />
                       <Line 
                         dataKey="Tuton" 
-                        name="Rata-Rata Tuton (0-100)" 
+                        name={language === 'en' ? 'Tuton Average (0-100)' : 'Rata-Rata Tuton (0-100)'} 
                         type="monotone" 
                         stroke="#0055A5" 
                         strokeWidth={3} 
@@ -458,23 +485,33 @@ const Dashboard = () => {
                   <Award size={20} />
                 </div>
                 <div>
-                  <h3 className="text-base font-serif font-bold text-studelle-emerald leading-tight">Akumulasi Jumlah Grade</h3>
+                  <h3 className="text-base font-serif font-bold text-studelle-emerald leading-tight">
+                    {language === 'en' ? 'Grade Mark Distribution' : 'Akumulasi Jumlah Grade'}
+                  </h3>
                   <p className="text-[10px] font-medium tracking-wide text-studelle-emerald/50">
-                    Distribusi perolehan nilai matakuliah dari Grade A hingga E
+                    {language === 'en' 
+                      ? 'Distribution of registered module grades from Grade A down to E' 
+                      : 'Distribusi perolehan nilai matakuliah dari Grade A hingga E'}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2 self-start sm:self-auto">
                 <div className="bg-studelle-emerald/5 px-2.5 py-1 rounded-xl border border-studelle-emerald/10 flex items-center gap-1.5">
-                  <span className="text-[10px] font-bold text-studelle-emerald/60">Total Terdaftar:</span>
-                  <span className="text-xs font-serif font-bold text-studelle-emerald">{grades.length} Matkul</span>
+                  <span className="text-[10px] font-bold text-studelle-emerald/60">
+                    {language === 'en' ? 'Total Registered:' : 'Total Terdaftar:'}
+                  </span>
+                  <span className="text-xs font-serif font-bold text-studelle-emerald">
+                    {grades.length} {language === 'en' ? 'Courses' : 'Matkul'}
+                  </span>
                 </div>
               </div>
             </div>
 
             {/* Grade Buttons Selection */}
             <div className="space-y-1.5">
-              <p className="text-[9px] font-bold tracking-wider text-studelle-emerald/50 uppercase">Pilih Grade Nilai:</p>
+              <p className="text-[9px] font-bold tracking-wider text-studelle-emerald/50 uppercase">
+                {language === 'en' ? 'Select Grade Mark:' : 'Pilih Grade Nilai:'}
+              </p>
               <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
                 {ALL_GRADES.map(g => {
                   const count = gradeCounts[g] || 0;
@@ -514,10 +551,10 @@ const Dashboard = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
                 <h4 className="text-xs font-bold text-studelle-emerald flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-studelle-gold"></span>
-                  Daftar Matakuliah Grade <span className="text-xs font-serif font-bold text-studelle-gold bg-studelle-emerald px-2 py-0.5 rounded-md ml-1">{selectedGrade}</span>
+                  {language === 'en' ? 'Course List for Grade' : 'Daftar Matakuliah Grade'} <span className="text-xs font-serif font-bold text-studelle-gold bg-studelle-emerald px-2 py-0.5 rounded-md ml-1">{selectedGrade}</span>
                 </h4>
                 <span className="text-[10px] font-medium text-studelle-emerald/60 bg-studelle-emerald/5 px-2 py-0.5 rounded-md border border-studelle-emerald/10">
-                  Urutan: Semester (Asc) & Kode MK (Alfabetis)
+                  {language === 'en' ? 'Order: Semester (Asc) & Course Code (A-Z)' : 'Urutan: Semester (Asc) & Kode MK (Alfabetis)'}
                 </span>
               </div>
 
@@ -525,49 +562,62 @@ const Dashboard = () => {
                 <div className="py-6 p-3 text-center border-2 border-dashed border-studelle-emerald/10 rounded-xl bg-studelle-emerald/[0.02] space-y-1">
                   <BookOpen size={24} className="mx-auto text-studelle-emerald/20" />
                   <p className="text-xs font-serif font-medium text-studelle-emerald opacity-60">
-                    Belum ada matakuliah yang mendapatkan Grade {selectedGrade}
+                    {language === 'en' 
+                      ? `No courses have achieved Grade ${selectedGrade} yet` 
+                      : `Belum ada matakuliah yang mendapatkan Grade ${selectedGrade}`}
                   </p>
                   <p className="text-[10px] text-studelle-emerald/40">
-                    Input nilai matakuliah pada menu KHS untuk melihat akumulasi di sini
+                    {language === 'en' 
+                      ? 'Input course grades in Grade Card (KHS) to view accumulation here' 
+                      : 'Input nilai matakuliah pada menu KHS untuk melihat akumulasi di sini'}
                   </p>
                 </div>
               ) : (
                 <div className="space-y-1.5 max-h-[220px] overflow-y-auto pr-1">
-                  {filteredCoursesForGrade.map((item, idx) => (
-                    <div 
-                      key={item.id || idx} 
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 px-3 bg-studelle-emerald/5 hover:bg-studelle-emerald/10 rounded-xl border border-studelle-emerald/10 transition-colors"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-7 h-7 rounded-lg bg-studelle-emerald text-studelle-gold font-mono font-bold text-[10px] flex items-center justify-center shrink-0">
-                          {item.courseCode ? item.courseCode.substring(0, 4) : 'MK'}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] font-mono font-bold text-studelle-gold bg-studelle-emerald/80 px-1.5 py-0.2 rounded">
-                              {item.courseCode || 'KODE MK'}
-                            </span>
-                            <span className="text-[10px] font-bold text-studelle-emerald/50 truncate">
-                              Smt {item.semester || 1} • {item.sks || 0} SKS
-                            </span>
-                          </div>
-                          <h5 className="text-xs font-bold text-studelle-emerald mt-0.5 truncate max-w-[240px] sm:max-w-md">
-                            {item.courseName || 'Nama Matakuliah'}
-                          </h5>
-                        </div>
-                      </div>
+                  {filteredCoursesForGrade.map((item, idx) => {
+                    const translatedName = translateCourseName(item.courseName || '', language);
+                    const itemSem = getGradeSemester(item);
+                    const itemSks = getGradeSks(item);
+                    const itemPoint = getGradeTotalPoint(item);
 
-                      <div className="flex items-center gap-2.5 self-end sm:self-auto shrink-0">
-                        <div className="text-right">
-                          <span className="text-[8px] font-bold tracking-wider text-studelle-emerald/40 uppercase block">Bobot</span>
-                          <span className="text-xs font-mono font-bold text-studelle-emerald">{item.totalPoint ?? (item.sks * item.point)}</span>
+                    return (
+                      <div 
+                        key={item.id || idx} 
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 px-3 bg-studelle-emerald/5 hover:bg-studelle-emerald/10 rounded-xl border border-studelle-emerald/10 transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-7 h-7 rounded-lg bg-studelle-emerald text-studelle-gold font-mono font-bold text-[10px] flex items-center justify-center shrink-0">
+                            {item.courseCode ? item.courseCode.substring(0, 4) : 'MK'}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[10px] font-mono font-bold text-studelle-gold bg-studelle-emerald/80 px-1.5 py-0.2 rounded">
+                                {item.courseCode || 'KODE MK'}
+                              </span>
+                              <span className="text-[10px] font-bold text-studelle-emerald/50 truncate">
+                                {language === 'en' ? `Sem ${itemSem}` : `Smt ${itemSem}`} • {itemSks} {language === 'en' ? 'Credits' : 'SKS'}
+                              </span>
+                            </div>
+                            <h5 className="text-xs font-bold text-studelle-emerald mt-0.5 truncate max-w-[240px] sm:max-w-md">
+                              {translatedName || item.courseName || (language === 'en' ? 'Course Title' : 'Nama Matakuliah')}
+                            </h5>
+                          </div>
                         </div>
-                        <div className="bg-studelle-gold text-studelle-emerald font-serif font-bold text-sm px-2.5 py-0.5 rounded-lg shadow-sm border border-studelle-gold/20 min-w-[32px] text-center">
-                          {item.letterGrade}
+
+                        <div className="flex items-center gap-2.5 self-end sm:self-auto shrink-0">
+                          <div className="text-right">
+                            <span className="text-[8px] font-bold tracking-wider text-studelle-emerald/40 uppercase block">
+                              {language === 'en' ? 'Weight' : 'Bobot'}
+                            </span>
+                            <span className="text-xs font-mono font-bold text-studelle-emerald">{itemPoint}</span>
+                          </div>
+                          <div className="bg-studelle-gold text-studelle-emerald font-serif font-bold text-sm px-2.5 py-0.5 rounded-lg shadow-sm border border-studelle-gold/20 min-w-[32px] text-center">
+                            {item.letterGrade}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -579,7 +629,9 @@ const Dashboard = () => {
           {/* Capaian Akademik Card with 2 Animated Donut Gauges */}
           <div className="studelle-card p-8 flex flex-col items-center justify-between text-center min-h-[500px]">
              <div className="space-y-2">
-                <p className="text-xs font-bold tracking-[0.2em] text-studelle-emerald/40 uppercase">Capaian & Progress Nilai</p>
+                <p className="text-xs font-bold tracking-[0.2em] text-studelle-emerald/40 uppercase">
+                  {language === 'en' ? 'Academic Achievement & Progress' : 'Capaian & Progress Nilai'}
+                </p>
                 <div className="w-16 h-1.5 bg-studelle-gold/20 mx-auto rounded-full" />
              </div>
 
@@ -597,7 +649,7 @@ const Dashboard = () => {
                       </defs>
                       <circle cx="80" cy="80" r="66" stroke="#0055A515" strokeWidth="12" fill="transparent" />
                       <motion.circle
-                        key={`donut-ipk-${gpa}`}
+                        key={`donut-ipk-${gpa}-${totalSksGraded}`}
                         cx="80"
                         cy="80"
                         r="66"
@@ -606,13 +658,15 @@ const Dashboard = () => {
                         strokeDasharray={414.69}
                         initial={{ strokeDashoffset: 414.69 }}
                         animate={{ strokeDashoffset: 414.69 * (1 - Math.min(gpaNum / 4.0, 1)) }}
-                        transition={{ duration: 1.5, ease: "easeOut" }}
+                        transition={{ duration: 1.2, ease: "easeOut" }}
                         strokeLinecap="round"
                         fill="transparent"
                       />
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                       <p className="text-[8px] font-bold tracking-widest uppercase text-studelle-emerald/40 mb-0.5">IPK</p>
+                       <p className="text-[8px] font-bold tracking-widest uppercase text-studelle-emerald/40 mb-0.5">
+                         {language === 'en' ? 'Cumulative GPA' : 'IPK'}
+                       </p>
                        <span className="text-3xl font-serif font-bold text-studelle-emerald tracking-tighter">
                          {gpa}
                        </span>
@@ -621,10 +675,12 @@ const Dashboard = () => {
                        </span>
                     </div>
                   </div>
-                  <p className="text-[10px] font-bold tracking-wider text-studelle-emerald/60 mt-2 uppercase">IPK Kumulatif</p>
+                  <p className="text-[10px] font-bold tracking-wider text-studelle-emerald/60 mt-2 uppercase">
+                    {language === 'en' ? 'Cumulative GPA' : 'IPK Kumulatif'}
+                  </p>
                 </div>
 
-                {/* Donut 2: IPS Semester Terakhir */}
+                {/* Donut 2: IPS Semester */}
                 <div className="flex flex-col items-center">
                   <div className="relative w-40 h-40 flex items-center justify-center">
                     <svg className="w-full h-full transform -rotate-90" viewBox="0 0 160 160">
@@ -636,7 +692,7 @@ const Dashboard = () => {
                       </defs>
                       <circle cx="80" cy="80" r="66" stroke="#FFD10020" strokeWidth="12" fill="transparent" />
                       <motion.circle
-                        key={`donut-ips-${latestIps}-${latestSem}`}
+                        key={`donut-ips-${currentDonutIps}-${currentDonutSem}-${currentDonutSemSks}`}
                         cx="80"
                         cy="80"
                         r="66"
@@ -644,23 +700,42 @@ const Dashboard = () => {
                         strokeWidth="12"
                         strokeDasharray={414.69}
                         initial={{ strokeDashoffset: 414.69 }}
-                        animate={{ strokeDashoffset: 414.69 * (1 - Math.min(latestIpsNum / 4.0, 1)) }}
-                        transition={{ duration: 1.5, ease: "easeOut", delay: 0.2 }}
+                        animate={{ strokeDashoffset: 414.69 * (1 - Math.min(currentDonutIpsNum / 4.0, 1)) }}
+                        transition={{ duration: 1.2, ease: "easeOut" }}
                         strokeLinecap="round"
                         fill="transparent"
                       />
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                       <p className="text-[8px] font-bold tracking-widest uppercase text-studelle-emerald/40 mb-0.5">IPS Smt {latestSem}</p>
+                       <p className="text-[8px] font-bold tracking-widest uppercase text-studelle-emerald/40 mb-0.5">
+                         {language === 'en' ? `Semester GPA ${currentDonutSem}` : `IPS Smt ${currentDonutSem}`}
+                       </p>
                        <span className="text-3xl font-serif font-bold text-studelle-emerald tracking-tighter">
-                         {latestIps}
+                         {currentDonutIps}
                        </span>
                        <span className="text-[8px] font-bold text-amber-700 bg-amber-500/10 px-2 py-0.5 rounded-full mt-0.5">
                          / 4.00
                        </span>
                     </div>
                   </div>
-                  <p className="text-[10px] font-bold tracking-wider text-studelle-emerald/60 mt-2 uppercase">IPS Smt Terakhir</p>
+
+                  {/* Interactive semester switcher for IPS */}
+                  <div className="mt-2 flex items-center gap-1.5">
+                    <span className="text-[10px] font-bold tracking-wider text-studelle-emerald/60 uppercase">
+                      {language === 'en' ? 'Term:' : 'Smt:'}
+                    </span>
+                    <select
+                      value={currentDonutSem}
+                      onChange={(e) => setSelectedDonutSem(Number(e.target.value))}
+                      className="text-[10px] font-bold bg-[#0055A5]/10 text-[#0055A5] px-2 py-0.5 rounded-md border border-[#0055A5]/20 outline-none cursor-pointer hover:bg-[#0055A5]/20 transition-colors"
+                    >
+                      {[1, 2, 3, 4, 5, 6, 7, 8].map(s => (
+                        <option key={s} value={s}>
+                          {language === 'en' ? `Semester ${s}` : `Semester ${s}`} {s === defaultLatestSem ? (language === 'en' ? '(Latest)' : '(Aktif)') : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
              </div>
 
@@ -668,19 +743,27 @@ const Dashboard = () => {
              <div className="w-full space-y-3 bg-[#0055A5]/[0.03] rounded-3xl p-5 border border-[#0055A5]/10">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center divide-x divide-studelle-emerald/10">
                    <div className="space-y-1">
-                      <p className="text-[8px] font-bold tracking-wider text-studelle-emerald/40 uppercase">SKS Diambil</p>
+                      <p className="text-[8px] font-bold tracking-wider text-studelle-emerald/40 uppercase">
+                        {language === 'en' ? 'Credits Enrolled' : 'SKS Diambil'}
+                      </p>
                       <p className="text-2xl font-serif font-bold text-[#0055A5]">{totalSksTaken}</p>
                    </div>
                    <div className="space-y-1 pl-1">
-                      <p className="text-[8px] font-bold tracking-wider text-studelle-emerald/40 uppercase">SKS Lulus</p>
+                      <p className="text-[8px] font-bold tracking-wider text-studelle-emerald/40 uppercase">
+                        {language === 'en' ? 'Credits Passed' : 'SKS Lulus'}
+                      </p>
                       <p className="text-2xl font-serif font-bold text-studelle-emerald">{totalSksGraded}</p>
                    </div>
                    <div className="space-y-1 pl-1">
-                      <p className="text-[8px] font-bold tracking-wider text-studelle-emerald/40 uppercase">Sisa SKS</p>
+                      <p className="text-[8px] font-bold tracking-wider text-studelle-emerald/40 uppercase">
+                        {language === 'en' ? 'Remaining' : 'Sisa SKS'}
+                      </p>
                       <p className="text-2xl font-serif font-bold text-[#0055A5]">{sisaSks}</p>
                    </div>
                    <div className="space-y-1 pl-1">
-                      <p className="text-[8px] font-bold tracking-wider text-studelle-emerald/40 uppercase">Penyelesaian</p>
+                      <p className="text-[8px] font-bold tracking-wider text-studelle-emerald/40 uppercase">
+                        {language === 'en' ? 'Completion' : 'Penyelesaian'}
+                      </p>
                       <p className="text-2xl font-serif font-bold text-studelle-emerald">{completionRate}%</p>
                    </div>
                 </div>
@@ -688,8 +771,8 @@ const Dashboard = () => {
                 {/* Progress bar for SKS completion */}
                 <div className="space-y-1 pt-1">
                   <div className="flex justify-between text-[8px] font-bold text-studelle-emerald/50">
-                    <span>Target Total: 144 SKS</span>
-                    <span>{totalSksGraded} / 144 SKS</span>
+                    <span>{language === 'en' ? 'Target Total: 144 Credits' : 'Target Total: 144 SKS'}</span>
+                    <span>{totalSksGraded} / 144 {language === 'en' ? 'Credits' : 'SKS'}</span>
                   </div>
                   <div className="w-full h-2 bg-black/5 rounded-full overflow-hidden">
                     <motion.div 
@@ -711,13 +794,19 @@ const Dashboard = () => {
              
              <div className="space-y-8 relative z-10">
                 <div>
-                   <h3 className="text-2xl font-serif font-bold leading-none">Status Pelajar</h3>
-                   <p className="text-[10px] font-bold tracking-widest text-white/40 mt-3 uppercase">Status Mahasiswa MyUT</p>
+                   <h3 className="text-2xl font-serif font-bold leading-none">
+                     {language === 'en' ? 'Student Status' : 'Status Pelajar'}
+                   </h3>
+                   <p className="text-[10px] font-bold tracking-widest text-white/40 mt-3 uppercase">
+                     {language === 'en' ? 'Official Student Enrolment Status' : 'Status Mahasiswa MyUT'}
+                   </p>
                 </div>
 
                 <div className="flex items-center gap-4">
                    <div className="w-4 h-4 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_15px_rgba(52,211,153,0.8)]" />
-                   <h4 className="text-5xl font-serif font-bold tracking-tight text-white">Aktif</h4>
+                   <h4 className="text-5xl font-serif font-bold tracking-tight text-white">
+                     {language === 'en' ? 'Active' : 'Aktif'}
+                   </h4>
                 </div>
              </div>
 
@@ -728,7 +817,9 @@ const Dashboard = () => {
           
           <div className="p-8 bg-white/5 rounded-[2.5rem] border border-white/5 backdrop-blur-sm">
              <p className="text-sm font-serif font-medium text-white/60 leading-relaxed italic">
-               "Setiap SKS yang diraih adalah langkah menuju kesuksesan akademik Anda di Universitas Terbuka."
+               {language === 'en' 
+                 ? '"Every credit achieved is a steady step towards academic distinction and graduation at the Open University."'
+                 : '"Setiap SKS yang diraih adalah langkah menuju kesuksesan akademik Anda di Universitas Terbuka."'}
              </p>
           </div>
         </div>

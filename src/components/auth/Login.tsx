@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/src/contexts/AuthContext';
+import { useLanguage } from '@/src/contexts/LanguageContext';
+import { LanguageToggle } from '@/src/components/ui/LanguageToggle';
 import { Heart, LogIn, ShieldCheck, UserPlus, Mail, Lock, User as UserIcon, Loader2, GraduationCap } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 export const Login = () => {
   const { loginWithGoogle, loginWithUsername, registerWithUsername, error } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [isRegistering, setIsRegistering] = useState(false);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -35,6 +39,11 @@ export const Login = () => {
       <div className="absolute inset-0 opacity-10 pointer-events-none mix-blend-multiply bg-pattern" />
       <div className="absolute -top-20 -left-20 w-96 h-96 bg-studelle-emerald/10 rounded-full blur-3xl animate-pulse" />
       <div className="absolute -bottom-20 -right-20 w-96 h-96 bg-studelle-gold/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+
+      {/* Floating Language Switcher on Login Page */}
+      <div className="absolute top-6 right-6 z-50">
+        <LanguageToggle variant="pill" />
+      </div>
 
       <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
@@ -76,10 +85,14 @@ export const Login = () => {
             
             <div className="space-y-2">
               <h2 className="text-3xl font-serif font-bold italic text-studelle-gold">
-                {isRegistering ? 'Buat Akun Baru' : 'Selamat Datang'}
+                {isRegistering 
+                  ? (isEn ? 'Create Account' : 'Buat Akun Baru') 
+                  : (isEn ? 'Welcome Back' : 'Selamat Datang')}
               </h2>
               <p className="text-[10px] font-bold tracking-widest text-white/30 uppercase">
-                {isRegistering ? 'Lengkapi identitas akademik anda' : 'Akses gerbang akademik anda'}
+                {isRegistering 
+                  ? (isEn ? 'Complete your academic identity' : 'Lengkapi identitas akademik anda') 
+                  : (isEn ? 'Access your academic portal' : 'Akses gerbang akademik anda')}
               </p>
             </div>
 
@@ -97,7 +110,7 @@ export const Login = () => {
                     <input 
                       required
                       type="text" 
-                      placeholder="NAMA LENGKAP" 
+                      placeholder={isEn ? "FULL NAME" : "NAMA LENGKAP"} 
                       value={formData.name}
                       onChange={(e) => setFormData({...formData, name: e.target.value})}
                       className="w-full bg-black/20 border border-white/5 rounded-2xl px-12 py-4 text-sm font-bold tracking-wider placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-studelle-gold/30 transition-all uppercase text-white"
@@ -111,7 +124,7 @@ export const Login = () => {
                 <input 
                   required
                   type="text" 
-                  placeholder="EMAIL / USERNAME" 
+                  placeholder={isEn ? "EMAIL / USERNAME" : "EMAIL / USERNAME"} 
                   value={formData.identifier}
                   onChange={(e) => setFormData({...formData, identifier: e.target.value})}
                   className="w-full bg-black/20 border border-white/5 rounded-2xl px-12 py-4 text-sm font-bold tracking-wider placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-studelle-gold/30 transition-all uppercase text-white"
@@ -123,7 +136,7 @@ export const Login = () => {
                 <input 
                   required
                   type="password" 
-                  placeholder="PASSWORD" 
+                  placeholder={isEn ? "PASSWORD" : "PASSWORD"} 
                   value={formData.password}
                   onChange={(e) => setFormData({...formData, password: e.target.value})}
                   className="w-full bg-black/20 border border-white/5 rounded-2xl px-12 py-4 text-sm font-bold tracking-wider placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-studelle-gold/30 transition-all text-white"
@@ -144,17 +157,23 @@ export const Login = () => {
               <button 
                 type="submit"
                 disabled={loading}
-                className="w-full bg-studelle-gold text-studelle-emerald h-14 rounded-2xl text-[11px] font-black tracking-[0.4em] uppercase hover:bg-white hover:scale-[1.01] transition-all flex items-center justify-center gap-4 group active:scale-95 shadow-xl shadow-black/20 mt-4"
+                className="w-full bg-studelle-gold text-studelle-emerald h-14 rounded-2xl text-[11px] font-black tracking-[0.4em] uppercase hover:bg-white hover:scale-[1.01] transition-all flex items-center justify-center gap-4 group active:scale-95 shadow-xl shadow-black/20 mt-4 cursor-pointer"
               >
                 {loading ? <Loader2 className="animate-spin" size={20} /> : (isRegistering ? <UserPlus size={18} /> : <LogIn size={18} />)}
-                <span>{isRegistering ? 'KONFIRMASI DAFTAR' : 'MASUK SISTEM'}</span>
+                <span>
+                  {isRegistering 
+                    ? (isEn ? 'CONFIRM REGISTRATION' : 'KONFIRMASI DAFTAR') 
+                    : (isEn ? 'SIGN IN' : 'MASUK SISTEM')}
+                </span>
               </button>
             </form>
 
             <div className="relative py-2">
               <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-white/5"></div></div>
               <div className="relative flex justify-center text-[8px] uppercase font-bold tracking-[0.4em] text-white/10">
-                <span className="bg-studelle-emerald px-4 italic">Social Authentication</span>
+                <span className="bg-studelle-emerald px-4 italic">
+                  {isEn ? 'Social Authentication' : 'Autentikasi Sosial'}
+                </span>
               </div>
             </div>
 
@@ -162,18 +181,17 @@ export const Login = () => {
               type="button"
               disabled={loading}
               onClick={handleGoogleLogin}
-              className="w-full border border-white/5 bg-white/5 text-white h-14 rounded-2xl text-[10px] font-bold tracking-[0.4em] uppercase hover:bg-white/10 transition-all flex items-center justify-center gap-4 group active:scale-95"
+              className="w-full border border-white/5 bg-white/5 text-white h-14 rounded-2xl text-[10px] font-bold tracking-[0.4em] uppercase hover:bg-white/10 transition-all flex items-center justify-center gap-4 group active:scale-95 cursor-pointer"
             >
               <img src="https://www.google.com/favicon.ico" alt="Google" className="w-4 h-4 grayscale group-hover:grayscale-0 transition-all" />
-              <span>OTORITAS GOOGLE</span>
+              <span>{isEn ? 'SIGN IN WITH GOOGLE' : 'OTORITAS GOOGLE'}</span>
             </button>
 
             <div className="pt-6 border-t border-white/5 flex flex-col items-center gap-6">
-              
               <div className="flex items-center gap-2 opacity-20 hover:opacity-100 transition-opacity">
                  <ShieldCheck size={10} className="text-studelle-gold" />
                  <p className="text-[8px] font-bold text-white uppercase tracking-[0.3em]">
-                   Secure Gateway Royale
+                   {isEn ? 'Secure Academic Gateway' : 'Secure Gateway Royale'}
                  </p>
               </div>
             </div>

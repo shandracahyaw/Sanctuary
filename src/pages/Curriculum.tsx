@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { PageHeader } from '@/src/components/ui/PageHeader';
 import { Plus, Trash2, Edit3, BookMarked, GraduationCap, Loader2 } from 'lucide-react';
 import { useAuth } from '@/src/contexts/AuthContext';
+import { useLanguage } from '@/src/contexts/LanguageContext';
 import { subscribeCourses, addCourse, updateCourse, deleteCourse } from '@/src/services/firestoreService';
 import { cn } from '@/src/lib/utils';
 import jsPDF from 'jspdf';
@@ -11,6 +12,7 @@ const semesters = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const Curriculum = () => {
   const { user, userId, profile } = useAuth();
+  const { language, t, translateCourseName } = useLanguage();
   const [activeSem, setActiveSem] = useState(1);
   const [allCourses, setAllCourses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,6 +68,7 @@ const Curriculum = () => {
       });
     };
 
+    const isEn = language === 'en';
     const photoData = await getImageData(profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'U')}&background=064e3b&color=fff`);
 
     // Header Background
@@ -80,28 +83,33 @@ const Curriculum = () => {
 
     doc.setFont("times", "bold");
     doc.setFontSize(8);
-    doc.text("Personal Information System Academic (SIA) - Transferred from MyUT Website", 105, 30, { align: "center" });
+    doc.text(isEn 
+      ? "Personal Information Academic System (SIA) - Official Curriculum Specification" 
+      : "Personal Information System Academic (SIA) - Transferred from MyUT Website", 
+      105, 30, { align: "center" }
+    );
 
     // Identity Section title
+    const idSectionTitle = isEn ? "ACADEMIC IDENTITY INFORMATION" : "INFORMASI IDENTITAS AKADEMIK";
     doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
     doc.setFont("times", "bold");
     doc.setFontSize(14);
-    doc.text("INFORMASI IDENTITAS AKADEMIK", 20, 52);
+    doc.text(idSectionTitle, 20, 52);
     doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
     doc.setLineWidth(0.8);
-    const titleWidth = doc.getTextWidth("INFORMASI IDENTITAS AKADEMIK");
+    const titleWidth = doc.getTextWidth(idSectionTitle);
     doc.line(20, 54, 20 + titleWidth, 54);
 
     // Identity Content
     doc.setFontSize(11);
     doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
     const identityLabels = [
-      { label: "NAMA LENGKAP", value: (profile?.displayName || '-').toUpperCase() },
-      { label: "NIM / ID SISWA", value: (profile?.nim || '-') },
-      { label: "FAKULTAS", value: (profile?.faculty || 'Fakultas Belum Set') },
-      { label: "PROGRAM STUDI", value: (profile?.programStudy || 'Prodi Belum Set') },
-      { label: "SEMESTER AKTIF", value: String(activeSem) },
-      { label: "UPBJJ-UT DAERAH", value: "MAKASSAR" },
+      { label: isEn ? "FULL NAME" : "NAMA LENGKAP", value: (profile?.displayName || '-').toUpperCase() },
+      { label: isEn ? "STUDENT ID (NIM)" : "NIM / ID SISWA", value: (profile?.nim || '-') },
+      { label: isEn ? "FACULTY" : "FAKULTAS", value: (profile?.faculty || (isEn ? 'Not Set' : 'Fakultas Belum Set')) },
+      { label: isEn ? "STUDY PROGRAMME" : "PROGRAM STUDI", value: (profile?.programStudy || (isEn ? 'Not Set' : 'Prodi Belum Set')) },
+      { label: isEn ? "ACTIVE SEMESTER" : "SEMESTER AKTIF", value: `${isEn ? 'Semester ' : 'Semester '}${activeSem}` },
+      { label: isEn ? "REGIONAL CENTRE" : "UPBJJ-UT DAERAH", value: "MAKASSAR" },
     ];
 
     const boxStartY = 60;
@@ -148,7 +156,7 @@ const Curriculum = () => {
       }
     }
 
-    const labelColumnWidth = 45;
+    const labelColumnWidth = isEn ? 50 : 45;
     const colonWidth = 3;
     identityLabels.forEach((item, i) => {
       doc.setFont("times", "bold");
@@ -163,13 +171,17 @@ const Curriculum = () => {
     const contentEndY = boxStartY + boxHeight;
 
     // Table
+    const tableHeaders = isEn 
+      ? [['SEMESTER', 'COURSE CODE', 'COURSE TITLE', 'CREDITS', 'LECTURER / TUTOR']]
+      : [['SEMESTER', 'KODE MK', 'NAMA MATAKULIAH', 'SKS', 'DOSEN PENGAMPU']];
+
     autoTable(doc, {
       startY: contentEndY + 10,
-      head: [['SEMESTER', 'KODE MK', 'NAMA MATAKULIAH', 'SKS', 'DOSEN PENGAMPU']],
+      head: tableHeaders,
       body: activeCourses.map(c => [
-        String(c.semester),
+        `Smt ${c.semester}`,
         (c.code || '-').toUpperCase(),
-        (c.name || '-'),
+        translateCourseName(c.name || '', language) || c.name,
         String(c.sks || 0),
         (c.lecturer || '-')
       ]),
@@ -209,11 +221,15 @@ const Curriculum = () => {
     doc.setTextColor(150, 150, 150);
     doc.setFont("times", "normal");
     const now = new Date();
-    const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    doc.text(`Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
+    const dateStr = now.toLocaleDateString(isEn ? 'en-GB' : 'id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const timeStr = now.toLocaleTimeString(isEn ? 'en-GB' : 'id-ID', { hour: '2-digit', minute: '2-digit' });
+    const footerText = isEn 
+      ? `This document was generated automatically via MyUT Website on: ${dateStr} at ${timeStr}`
+      : `Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`;
+    doc.text(footerText, 105, 285, { align: "center" });
 
-    doc.save(`Kurikulum_Smt_${activeSem}_${profile?.displayName?.replace(/\s+/g, '_')}.pdf`);
+    const fileNamePrefix = isEn ? 'Curriculum' : 'Kurikulum';
+    doc.save(`${fileNamePrefix}_Smt_${activeSem}_${profile?.displayName?.replace(/\s+/g, '_')}.pdf`);
   };
 
   const handleSubmit = async () => {
@@ -266,14 +282,14 @@ const Curriculum = () => {
 
   const handleDelete = async (id: string) => {
     if (!userId) return;
-    if (window.confirm('Hapus matakuliah ini dari kurikulum?')) {
+    if (window.confirm(language === 'en' ? 'Remove this course from the curriculum?' : 'Hapus matakuliah ini dari kurikulum?')) {
       await deleteCourse(userId, id);
     }
   };
 
   return (
     <div className="space-y-6 pb-16 pt-4">
-      <PageHeader title="Informasi Kurikulum" />
+      <PageHeader title={language === 'en' ? "Curriculum Specification" : "Informasi Kurikulum"} />
 
       {/* Tabs Container */}
       <div className="bg-studelle-emerald p-1.5 rounded-2xl border border-white/10 shadow-xl">
@@ -302,46 +318,66 @@ const Curriculum = () => {
                <Plus size={20} />
             </div>
             <div>
-               <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">{editingId ? 'Edit Matakuliah' : 'Tambah Matakuliah'}</h3>
-               <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">{editingId ? 'Perbarui Rincian Struktur Akademik' : 'Input Rincian Struktur Akademik Baru'}</p>
+               <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">
+                 {editingId 
+                   ? (language === 'en' ? 'Edit Course' : 'Edit Matakuliah') 
+                   : (language === 'en' ? 'Add Course' : 'Tambah Matakuliah')}
+               </h3>
+               <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
+                 {editingId 
+                   ? (language === 'en' ? 'Update Academic Module Details' : 'Perbarui Rincian Struktur Akademik') 
+                   : (language === 'en' ? 'Enter New Academic Module Details' : 'Input Rincian Struktur Akademik Baru')}
+               </p>
             </div>
          </div>
 
          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
             <div className="space-y-1.5">
-               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Kategori</label>
+               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+                 {language === 'en' ? 'Category' : 'Kategori'}
+               </label>
                <select 
                  value={formData.category}
                  onChange={(e) => setFormData({...formData, category: e.target.value})}
                  className="studelle-input text-xs py-2 appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/10"
                >
-                 <option value="Non BPro">Non BPro</option>
-                 <option value="BPro">BPro</option>
-                 {activeSem === 7 && <option value="TAP (Tugas Akhir Program)">TAP (Tugas Akhir Program)</option>}
+                 <option value="Non BPro">{language === 'en' ? 'Non-BPro (Standard)' : 'Non BPro'}</option>
+                 <option value="BPro">{language === 'en' ? 'BPro (Practical)' : 'BPro'}</option>
+                 {activeSem === 7 && (
+                   <option value="TAP (Tugas Akhir Program)">
+                     {language === 'en' ? 'TAP (Final Degree Programme Project)' : 'TAP (Tugas Akhir Program)'}
+                   </option>
+                 )}
                </select>
             </div>
             <div className="space-y-1.5">
-               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Kode Matakuliah</label>
+               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+                 {language === 'en' ? 'Course Code' : 'Kode Matakuliah'}
+               </label>
                <input 
                  type="text" 
                  value={formData.code}
                  onChange={(e) => setFormData({...formData, code: e.target.value})}
-                 placeholder="Contoh: MK001" 
+                 placeholder={language === 'en' ? "e.g. MSIM4201" : "Contoh: MK001"} 
                  className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10"
                />
             </div>
             <div className="space-y-1.5">
-               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Nama Matakuliah</label>
+               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+                 {language === 'en' ? 'Course Title' : 'Nama Matakuliah'}
+               </label>
                <input 
                  type="text" 
                  value={formData.name}
                  onChange={(e) => setFormData({...formData, name: e.target.value})}
-                 placeholder="Contoh: Matematika Murni" 
+                 placeholder={language === 'en' ? "e.g. Software Engineering" : "Contoh: Matematika Murni"} 
                  className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10 font-serif font-bold not-italic"
                />
             </div>
             <div className="space-y-1.5">
-               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Bobot SKS</label>
+               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+                 {language === 'en' ? 'Credit Value (SKS)' : 'Bobot SKS'}
+               </label>
                <input 
                  type="number" 
                  value={formData.sks || ''}
@@ -354,23 +390,27 @@ const Curriculum = () => {
                />
             </div>
             <div className="space-y-1.5">
-               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Jenis Matakuliah</label>
+               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+                 {language === 'en' ? 'Course Type' : 'Jenis Matakuliah'}
+               </label>
                <select 
                  value={formData.type}
                  onChange={(e) => setFormData({...formData, type: e.target.value})}
                  className="studelle-input text-xs py-2 appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/10"
                >
-                 <option value="Wajib">Wajib</option>
-                 <option value="Pilihan">Pilihan</option>
+                 <option value="Wajib">{language === 'en' ? 'Compulsory' : 'Wajib'}</option>
+                 <option value="Pilihan">{language === 'en' ? 'Elective' : 'Pilihan'}</option>
                </select>
             </div>
             <div className="space-y-1.5">
-               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Dosen Pengampu</label>
+               <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+                 {language === 'en' ? 'Lecturer / Module Tutor' : 'Dosen Pengampu'}
+               </label>
                <input 
                  type="text" 
                  value={formData.lecturer}
                  onChange={(e) => setFormData({...formData, lecturer: e.target.value})}
-                 placeholder="Nama lengkap dosen" 
+                 placeholder={language === 'en' ? "Tutor full name" : "Nama lengkap dosen"} 
                  className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10"
                />
             </div>
@@ -378,9 +418,9 @@ const Curriculum = () => {
                {editingId && (
                   <button 
                     onClick={resetForm}
-                    className="text-xs font-bold text-studelle-emerald/60 hover:text-studelle-emerald uppercase tracking-wider px-3 py-2"
+                    className="text-xs font-bold text-studelle-emerald/60 hover:text-studelle-emerald uppercase tracking-wider px-3 py-2 cursor-pointer"
                   >
-                    Batal Edit
+                    {language === 'en' ? 'Cancel Edit' : 'Batal Edit'}
                   </button>
                )}
                <button 
@@ -388,7 +428,11 @@ const Curriculum = () => {
                  disabled={submitting}
                  className="studelle-button h-10 px-6 text-xs font-bold w-full md:w-auto"
                >
-                  {submitting ? <Loader2 size={18} className="animate-spin" /> : (editingId ? "Perbarui Matakuliah" : "Simpan Matakuliah")}
+                  {submitting ? <Loader2 size={18} className="animate-spin" /> : (
+                    editingId 
+                      ? (language === 'en' ? 'Update Course' : 'Perbarui Matakuliah') 
+                      : (language === 'en' ? 'Save Course' : 'Simpan Matakuliah')
+                  )}
                </button>
             </div>
          </div>
@@ -403,13 +447,19 @@ const Curriculum = () => {
                </div>
                <div>
                   <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">Semester {activeSem}</h3>
-                  <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">Daftar Struktur Akademik Resmi</p>
+                  <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
+                    {language === 'en' ? 'Official Academic Structure' : 'Daftar Struktur Akademik Resmi'}
+                  </p>
                </div>
             </div>
             <div className="bg-studelle-emerald text-white px-4 py-2 rounded-xl text-xs font-bold tracking-wider shadow-md flex items-center gap-3 shrink-0">
-               <span>{activeCourses.length} Matakuliah Terdaftar</span>
+               <span>
+                 {activeCourses.length} {language === 'en' ? 'Registered Courses' : 'Matakuliah Terdaftar'}
+               </span>
                <div className="w-px h-3.5 bg-white/20" />
-               <button onClick={handleDownloadPDF} className="hover:text-studelle-gold transition-colors uppercase text-[10px] tracking-widest font-bold cursor-pointer">Cetak</button>
+               <button onClick={handleDownloadPDF} className="hover:text-studelle-gold transition-colors uppercase text-[10px] tracking-widest font-bold cursor-pointer">
+                 {language === 'en' ? 'Print' : 'Cetak'}
+               </button>
             </div>
          </div>
 
@@ -417,12 +467,12 @@ const Curriculum = () => {
             <table className="w-full min-w-[700px] md:min-w-0 text-left">
                <thead>
                   <tr className="border-b border-studelle-emerald/10 text-studelle-emerald/50 text-[10px] font-bold tracking-wider uppercase bg-studelle-emerald/[0.02]">
-                     <th className="px-4 py-3">KODE</th>
-                     <th className="px-4 py-3">NAMA MATKUL</th>
-                     <th className="px-4 py-3 text-center">SKS</th>
-                     <th className="px-4 py-3 text-center">JENIS</th>
-                     <th className="px-4 py-3">DOSEN</th>
-                     <th className="px-4 py-3 text-right">AKSI</th>
+                     <th className="px-4 py-3">{language === 'en' ? 'CODE' : 'KODE'}</th>
+                     <th className="px-4 py-3">{language === 'en' ? 'COURSE TITLE' : 'NAMA MATKUL'}</th>
+                     <th className="px-4 py-3 text-center">{language === 'en' ? 'CREDITS' : 'SKS'}</th>
+                     <th className="px-4 py-3 text-center">{language === 'en' ? 'TYPE' : 'JENIS'}</th>
+                     <th className="px-4 py-3">{language === 'en' ? 'LECTURER / TUTOR' : 'DOSEN'}</th>
+                     <th className="px-4 py-3 text-right">{language === 'en' ? 'ACTIONS' : 'AKSI'}</th>
                   </tr>
                </thead>
                <tbody className="divide-y divide-studelle-emerald/10">
@@ -440,12 +490,14 @@ const Curriculum = () => {
                             <p className="text-[9px] font-medium text-studelle-emerald/50 mt-0.5">{course.category}</p>
                          </td>
                          <td className="px-4 py-3">
-                            <p className="text-sm font-serif font-bold text-studelle-emerald tracking-tight not-italic">{course.name}</p>
+                            <p className="text-sm font-serif font-bold text-studelle-emerald tracking-tight not-italic">
+                              {translateCourseName(course.name || '', language) || course.name}
+                            </p>
                           </td>
                           <td className="px-4 py-3 text-center">
                              <div className="inline-flex items-center gap-1">
                                 <p className="text-base font-serif font-bold text-studelle-emerald leading-none">{course.sks}</p>
-                                <span className="text-[9px] font-bold text-studelle-emerald/40">SKS</span>
+                                <span className="text-[9px] font-bold text-studelle-emerald/40">{language === 'en' ? 'Credits' : 'SKS'}</span>
                              </div>
                           </td>
                          <td className="px-4 py-3 text-center">
@@ -453,7 +505,9 @@ const Curriculum = () => {
                                "text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider",
                                course.type === 'Wajib' ? "bg-studelle-emerald/5 text-studelle-emerald/70 border border-studelle-emerald/10" : "bg-studelle-gold/10 text-studelle-gold border border-studelle-gold/20"
                             )}>
-                               {course.type || 'Wajib'}
+                               {language === 'en' 
+                                 ? (course.type === 'Pilihan' ? 'Elective' : 'Compulsory') 
+                                 : (course.type || 'Wajib')}
                             </span>
                          </td>
                          <td className="px-4 py-3">
@@ -463,7 +517,7 @@ const Curriculum = () => {
                             <div className="flex justify-end gap-1.5 transition-all duration-300">
                                <button 
                                  onClick={() => handleEdit(course)}
-                                 title="Edit Matakuliah"
+                                 title={language === 'en' ? "Edit Course" : "Edit Matakuliah"}
                                  className="w-8 h-8 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-studelle-gold hover:bg-white transition-all shadow-xs border border-transparent hover:border-studelle-gold/20 cursor-pointer"
                                >
                                   <Edit3 size={14} />
@@ -472,7 +526,7 @@ const Curriculum = () => {
                                  onClick={() => {
                                    handleDelete(course.id);
                                  }}
-                                 title="Hapus Matakuliah"
+                                 title={language === 'en' ? "Delete Course" : "Hapus Matakuliah"}
                                  className="w-8 h-8 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-red-500 hover:bg-white transition-all shadow-xs border border-transparent hover:border-red-100 cursor-pointer"
                                >
                                   <Trash2 size={14} />
@@ -487,7 +541,11 @@ const Curriculum = () => {
                           <div className="w-16 h-16 bg-studelle-emerald/5 rounded-2xl mx-auto flex items-center justify-center text-studelle-emerald/30 shadow-inner">
                              <GraduationCap size={32} />
                           </div>
-                          <p className="text-sm font-serif font-medium text-studelle-emerald/60">Belum ada matakuliah yang terdaftar di semester ini.</p>
+                          <p className="text-sm font-serif font-medium text-studelle-emerald/60">
+                            {language === 'en' 
+                              ? 'No courses registered in this semester.' 
+                              : 'Belum ada matakuliah yang terdaftar di semester ini.'}
+                          </p>
                        </td>
                     </tr>
                   )}
@@ -498,9 +556,13 @@ const Curriculum = () => {
          {activeCourses.length > 0 && (
             <div className="p-3 bg-studelle-emerald/[0.03] border-t border-studelle-emerald/10 flex justify-center">
                <div className="flex items-center gap-3 bg-white/80 backdrop-blur-md px-6 py-2 rounded-xl border border-studelle-emerald/10 shadow-sm">
-                  <p className="text-[10px] font-bold tracking-wider uppercase text-studelle-emerald/50">Akumulasi Bobot</p>
+                  <p className="text-[10px] font-bold tracking-wider uppercase text-studelle-emerald/50">
+                    {language === 'en' ? 'Accumulated Study Load' : 'Akumulasi Bobot'}
+                  </p>
                   <div className="w-px h-4 bg-studelle-emerald/10" />
-                  <p className="text-xl font-serif font-bold text-studelle-emerald">{totalSks}<span className="text-xs ml-1 opacity-50 font-normal">SKS</span></p>
+                  <p className="text-xl font-serif font-bold text-studelle-emerald">
+                    {totalSks}<span className="text-xs ml-1 opacity-50 font-normal">{language === 'en' ? 'Credits' : 'SKS'}</span>
+                  </p>
                </div>
             </div>
          )}

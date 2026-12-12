@@ -13,6 +13,7 @@ import {
   FileText
 } from 'lucide-react';
 import { useAuth } from '@/src/contexts/AuthContext';
+import { useLanguage } from '@/src/contexts/LanguageContext';
 import { getCourses, addEvaluation, getEvaluations, updateEvaluation, deleteEvaluation } from '@/src/services/firestoreService';
 import { cn } from '@/src/lib/utils';
 import jsPDF from 'jspdf';
@@ -22,6 +23,8 @@ const semesters = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const SessionEvaluation = () => {
   const { userId, profile, user } = useAuth();
+  const { language, translateCourseName, translateCourseType, translateCategory } = useLanguage();
+  const isEn = language === 'en';
   const [activeSem, setActiveSem] = useState(1);
   const [courses, setCourses] = useState<any[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
@@ -80,22 +83,46 @@ const SessionEvaluation = () => {
   const courseCategory = selectedCourse?.category || 'Non BPro';
   const isBPro = courseCategory === 'BPro';
 
+  useEffect(() => {
+    if (isBPro && formData.type !== 'TMK') {
+      setFormData(prev => ({ ...prev, type: 'TMK' }));
+    }
+  }, [isBPro, formData.type]);
+
   const isTutonAvailable = (session: number, sem: number = activeSem, currentIsBPro: boolean = isBPro, courseName: string = selectedCourse?.name || '') => {
     if (currentIsBPro) return false;
     
     const norm = (courseName || '').toLowerCase().trim();
-    // Exception courses: always full S1-S8
-    const isManajemenGeneral = norm.includes('manajemen') && !norm.includes('sistem informasi');
-    if (norm.includes('kalkulus diferensial') || norm.includes('pengantar bisnis') || isManajemenGeneral) {
+
+    // Sistem Informasi Manajemen / MIS rule: ONLY sessions 1, 2, 4, 6, 8
+    const isSIManajemen = 
+      (norm.includes('sistem informasi') && norm.includes('manajemen')) ||
+      (norm.includes('information system') && norm.includes('management')) ||
+      (norm.includes('sim') && (norm.includes('manajemen') || norm.includes('management'))) ||
+      norm.includes('mis');
+
+    // Manajemen (General) rule: ALL 8 sessions available
+    const isManajemenGeneral = 
+      !isSIManajemen && (
+        norm === 'manajemen' ||
+        norm === 'management' ||
+        norm.includes('pengantar manajemen') ||
+        norm.includes('manajemen umum') ||
+        (norm.includes('manajemen') && !norm.includes('sistem informasi')) ||
+        (norm.includes('management') && !norm.includes('information system'))
+      );
+
+    if (norm.includes('kalkulus diferensial') || norm.includes('calculus') || 
+        norm.includes('pengantar bisnis') || norm.includes('introduction to business') || 
+        isManajemenGeneral) {
       return [1, 2, 3, 4, 5, 6, 7, 8].includes(session);
     }
 
     const isRevisi = norm.includes('revisi') || norm.includes('diulang') || norm.includes('(r)');
     const isRetake = (norm.includes('aljabar linear') || norm.includes('analisis dan perancangan')) && (sem >= 4 || isRevisi);
     const isPancasila = norm.includes('pancasila');
-    const isSIManajemen = norm.includes('sistem informasi') && norm.includes('manajemen');
 
-    if (sem >= 4 || isRevisi || isRetake || isPancasila || isSIManajemen) {
+    if (isSIManajemen || sem >= 4 || isRevisi || isRetake || isPancasila) {
       return [1, 2, 4, 6, 8].includes(session);
     }
 
@@ -106,8 +133,9 @@ const SessionEvaluation = () => {
     return [3, 5, 7].includes(session);
   };
 
-  const isKehadiranAvailable = (session: number, sem: number = activeSem, currentIsBPro: boolean = isBPro, courseName: string = selectedCourse?.name || '') => {
-    return isTutonAvailable(session, sem, currentIsBPro, courseName);
+  const isKehadiranAvailable = (session: number, _sem: number = activeSem, currentIsBPro: boolean = isBPro, _courseName: string = selectedCourse?.name || '') => {
+    if (currentIsBPro) return false;
+    return [1, 2, 3, 4, 5, 6, 7, 8].includes(session);
   };
 
   const getScoreFromList = (list: any[], session: number, type: string) => {
@@ -204,6 +232,7 @@ const SessionEvaluation = () => {
       });
     };
 
+    const isEn = language === 'en';
     const photoData = await getImageData(profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'U')}&background=064e3b&color=fff`);
 
     // Header Background
@@ -218,20 +247,24 @@ const SessionEvaluation = () => {
 
     doc.setFont("times", "bold");
     doc.setFontSize(8);
-    doc.text("Personal Information System Academic (SIA) - Transferred from MyUT Website", 105, 27, { align: "center" });
+    doc.text(isEn
+      ? "Personal Information Academic System (SIA) - Tuton & Practical Assessment Progress"
+      : "Personal Information System Academic (SIA) - Transferred from MyUT Website",
+      105, 27, { align: "center" }
+    );
 
     // Identity Section title
-    const idTitle = "IDENTITAS MAHASISWA";
+    const idTitle = isEn ? "STUDENT ACADEMIC PROFILE" : "IDENTITAS MAHASISWA";
     const titleY = 46; 
 
     // Identity Content
     const identityLabels = [
-      { label: "NAMA LENGKAP", value: (profile?.displayName || '-').toUpperCase() },
-      { label: "NIM / ID SISWA", value: (profile?.nim || '-') },
-      { label: "FAKULTAS", value: (profile?.faculty || 'Fakultas Belum Set') },
-      { label: "PROGRAM STUDI", value: (profile?.programStudy || 'Prodi Belum Set') },
-      { label: "SEMESTER AKTIF", value: String(activeSem) },
-      { label: "UPBJJ-UT DAERAH", value: "MAKASSAR" },
+      { label: isEn ? "FULL NAME" : "NAMA LENGKAP", value: (profile?.displayName || '-').toUpperCase() },
+      { label: isEn ? "STUDENT ID (NIM)" : "NIM / ID SISWA", value: (profile?.nim || '-') },
+      { label: isEn ? "FACULTY" : "FAKULTAS", value: (profile?.faculty || (isEn ? 'Not Set' : 'Fakultas Belum Set')) },
+      { label: isEn ? "STUDY PROGRAMME" : "PROGRAM STUDI", value: (profile?.programStudy || (isEn ? 'Not Set' : 'Prodi Belum Set')) },
+      { label: isEn ? "ACTIVE SEMESTER" : "SEMESTER AKTIF", value: `Semester ${activeSem}` },
+      { label: isEn ? "REGIONAL CENTRE" : "UPBJJ-UT DAERAH", value: "MAKASSAR" },
     ];
 
     const boxStartY = titleY + 4;
@@ -309,13 +342,21 @@ const SessionEvaluation = () => {
     doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
     doc.setFont("times", "bold");
     doc.setFontSize(11);
-    doc.text(`MATAKULIAH: ${selectedCourse.name} (${selectedCourse.code})`, 12, sectionTitleY);
-    doc.line(12, sectionTitleY + 1.5, 12 + doc.getTextWidth(`MATAKULIAH: ${selectedCourse.name} (${selectedCourse.code})`), sectionTitleY + 1.5);
+    const courseTitleDisplay = translateCourseName(selectedCourse.name || '', language) || selectedCourse.name;
+    const courseHeaderLabel = isEn 
+      ? `COURSE MODULE: ${courseTitleDisplay} (${selectedCourse.code})`
+      : `MATAKULIAH: ${selectedCourse.name} (${selectedCourse.code})`;
+    doc.text(courseHeaderLabel, 12, sectionTitleY);
+    doc.line(12, sectionTitleY + 1.5, 12 + doc.getTextWidth(courseHeaderLabel), sectionTitleY + 1.5);
 
     // Table
+    const tableHeaders = isEn
+      ? [['SESSION', 'ATTENDANCE (20%)', 'TUTON (30%)', isBPro ? 'TMK (100%)' : 'TMK (50%)', 'SESSION TOTAL']]
+      : [['PERTEMUAN', 'KEHADIRAN (20%)', 'TUTON (30%)', isBPro ? 'TMK (100%)' : 'TMK (50%)', 'NILAI SESI']];
+
     autoTable(doc, {
       startY: sectionTitleY + 6,
-      head: [['PERTEMUAN', 'KEHADIRAN', 'TUTON', 'TMK', 'NILAI SESI']],
+      head: tableHeaders,
       body: sessions.map(num => {
         const kehAvail = isKehadiranAvailable(num);
         const tutAvail = isTutonAvailable(num);
@@ -323,7 +364,7 @@ const SessionEvaluation = () => {
         const sessAccum = calculateSessionAccumulation(num);
 
         return [
-          `Pertemuan ${num}`,
+          isEn ? `Session ${num}` : `Pertemuan ${num}`,
           kehAvail ? (getScoreFromList(evaluations, num, 'Kehadiran') || 0).toFixed(1) : '',
           tutAvail ? (getScoreFromList(evaluations, num, 'Tuton') || 0).toFixed(1) : '',
           tmkAvail ? (getScoreFromList(evaluations, num, 'TMK') || 0).toFixed(1) : '',
@@ -336,7 +377,7 @@ const SessionEvaluation = () => {
         halign: 'center', 
         fontStyle: 'bold', 
         font: 'times', 
-        fontSize: 9,
+        fontSize: 9, 
         cellPadding: 3
       },
       bodyStyles: { 
@@ -392,7 +433,10 @@ const SessionEvaluation = () => {
     doc.setFont("times", "bold");
     doc.setFontSize(11);
     doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-    doc.text(`AKUMULASI NILAI AKHIR MATAKULIAH: ${grandTotal.toFixed(1)}`, 105, accumY + 9, { align: "center" });
+    const accumLabel = isEn 
+      ? `FINAL ACCUMULATED MODULE MARK: ${grandTotal.toFixed(1)}`
+      : `AKUMULASI NILAI AKHIR MATAKULIAH: ${grandTotal.toFixed(1)}`;
+    doc.text(accumLabel, 105, accumY + 9, { align: "center" });
 
     // Dynamic Box for Table & Accumulation
     const outerBoxY = sectionTitleY - 6;
@@ -407,11 +451,15 @@ const SessionEvaluation = () => {
     doc.setTextColor(150, 150, 150);
     doc.setFont("times", "normal");
     const now = new Date();
-    const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    doc.text(`Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`, 105, 282, { align: "center" });
+    const dateStr = now.toLocaleDateString(isEn ? 'en-GB' : 'id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const timeStr = now.toLocaleTimeString(isEn ? 'en-GB' : 'id-ID', { hour: '2-digit', minute: '2-digit' });
+    const footerMsg = isEn 
+      ? `This document was generated automatically via MyUT Website on: ${dateStr} at ${timeStr}`
+      : `Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`;
+    doc.text(footerMsg, 105, 282, { align: "center" });
 
-    doc.save(`Laporan_Evaluasi_${selectedCourse.code}_${profile?.displayName?.replace(/\s+/g, '_')}.pdf`);
+    const filePrefix = isEn ? 'Evaluation_Report' : 'Laporan_Evaluasi';
+    doc.save(`${filePrefix}_${selectedCourse.code}_${profile?.displayName?.replace(/\s+/g, '_')}.pdf`);
   };
 
   const handleSubmit = async () => {
@@ -463,7 +511,7 @@ const SessionEvaluation = () => {
 
   return (
     <div className="space-y-12 pb-20 pt-6">
-      <PageHeader title="Evaluasi Tuton" />
+      <PageHeader title={language === 'en' ? "Tuton Evaluation" : "Evaluasi Tuton"} />
 
       {/* Main Tabs Navigation */}
       <div className="bg-studelle-emerald p-2 rounded-[2rem] border border-white/5 overflow-x-auto no-scrollbar shadow-2xl">
@@ -482,7 +530,7 @@ const SessionEvaluation = () => {
                   : "text-white/30 hover:text-white/60 hover:bg-white/5"
               )}
             >
-              Semester {sem}
+              {isEn ? `Term ${sem}` : `Semester ${sem}`}
             </button>
           ))}
         </div>
@@ -490,23 +538,28 @@ const SessionEvaluation = () => {
 
       {/* Course List Horizontal */}
       <div className="flex flex-wrap justify-center gap-4">
-        {activeCourses.length > 0 ? activeCourses.map((course) => (
-          <button
-            key={course.id}
-            onClick={() => setSelectedCourseId(course.id)}
-            className={cn(
-              "px-8 py-4 rounded-[1.5rem] border text-xs font-bold tracking-widest transition-all duration-300",
-              (selectedCourseId === course.id || (!selectedCourseId && selectedCourse?.id === course.id))
-                ? "bg-studelle-accent text-white border-studelle-accent shadow-xl scale-105"
-              : "bg-white text-studelle-emerald/40 border-studelle-emerald/10 hover:border-studelle-emerald/30 hover:shadow-lg"
-          )}
-        >
-          {course.name}
-        </button>
-      )) : (
-        <p className="text-sm font-medium tracking-widest text-white/20 py-4 italic">Belum ada matakuliah terdaftar di semester ini</p>
-      )}
-    </div>
+        {activeCourses.length > 0 ? activeCourses.map((course) => {
+          const translatedName = translateCourseName(course.name || '', language);
+          return (
+            <button
+              key={course.id}
+              onClick={() => setSelectedCourseId(course.id)}
+              className={cn(
+                "px-8 py-4 rounded-[1.5rem] border text-xs font-bold tracking-widest transition-all duration-300",
+                (selectedCourseId === course.id || (!selectedCourseId && selectedCourse?.id === course.id))
+                  ? "bg-studelle-accent text-white border-studelle-accent shadow-xl scale-105"
+                  : "bg-white text-studelle-emerald/40 border-studelle-emerald/10 hover:border-studelle-emerald/30 hover:shadow-lg"
+              )}
+            >
+              {translatedName || course.name}
+            </button>
+          );
+        }) : (
+          <p className="text-sm font-medium tracking-widest text-white/20 py-4 italic">
+            {language === 'en' ? 'No courses registered in this term' : 'Belum ada matakuliah terdaftar di semester ini'}
+          </p>
+        )}
+      </div>
 
     {selectedCourse ? (
       <div className="grid grid-cols-1 gap-10">
@@ -518,31 +571,37 @@ const SessionEvaluation = () => {
                         <div className="flex items-center gap-2 text-[10px] font-bold tracking-wider text-white/40 uppercase">
                           <span className="font-mono">{selectedCourse.code}</span>
                           <span className="opacity-20">|</span>
-                          <span className="font-serif italic">{selectedCourse.sks} SKS</span>
+                          <span className="font-serif italic">{selectedCourse.sks} {language === 'en' ? 'Credits' : 'SKS'}</span>
                           <span className="opacity-20">|</span>
-                          <span className="font-serif italic">{selectedCourse.type}</span>
+                          <span className="font-serif italic">{translateCourseType(selectedCourse.type)}</span>
                           <span className="opacity-20">|</span>
-                          <span className="font-serif italic">{selectedCourse.category}</span>
+                          <span className="font-serif italic">{translateCategory(selectedCourse.category)}</span>
                         </div>
-                        <h3 className="text-4xl font-serif font-bold tracking-tight leading-none not-italic">{selectedCourse.name}</h3>
+                        <h3 className="text-4xl font-serif font-bold tracking-tight leading-none not-italic">
+                          {translateCourseName(selectedCourse.name || '', language) || selectedCourse.name}
+                        </h3>
                     </div>
                     <button 
                       onClick={handleDownloadPDF}
                       className="bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold tracking-widest px-6 py-3 rounded-xl border border-white/10 transition-all uppercase flex items-center gap-2"
                     >
                       <FileText size={16} />
-                      Unduh Laporan PDF
+                      {language === 'en' ? 'Download PDF Report' : 'Unduh Laporan PDF'}
                     </button>
                  </div>
                  
                  <div className="flex items-center gap-10">
                     <div className="text-right">
-                       <p className="text-xs font-bold tracking-[0.2em] text-white/30 mb-2 uppercase">Nilai Akhir Est.</p>
+                       <p className="text-xs font-bold tracking-[0.2em] text-white/30 mb-2 uppercase">
+                         {language === 'en' ? 'Est. Final Score' : 'Nilai Akhir Est.'}
+                       </p>
                        <p className="text-6xl font-serif font-bold text-studelle-gold tracking-tighter">{selectedCourseAvg.toFixed(1)}</p>
                     </div>
                     <div className="h-16 w-px bg-white/10 hidden md:block" />
                     <div className="text-right">
-                       <p className="text-xs font-bold tracking-[0.2em] text-white/30 mb-2 uppercase">Sem. Avg</p>
+                       <p className="text-xs font-bold tracking-[0.2em] text-white/30 mb-2 uppercase">
+                         {language === 'en' ? 'Term Average' : 'Sem. Avg'}
+                       </p>
                        <p className="text-4xl font-serif font-bold text-white tracking-tighter">{semesterAverage.toFixed(1)}</p>
                     </div>
                  </div>
@@ -556,33 +615,41 @@ const SessionEvaluation = () => {
                  <div className="w-8 h-8 bg-studelle-emerald text-white rounded-xl flex items-center justify-center shadow">
                     <Plus size={18} />
                  </div>
-                 <h3 className="text-lg font-serif font-bold text-studelle-emerald">Log Data Penilaian</h3>
+                 <h3 className="text-lg font-serif font-bold text-studelle-emerald">
+                   {language === 'en' ? 'Assessment Score Entry' : 'Log Data Penilaian'}
+                 </h3>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                <FieldGroup label="Sesi">
+                <FieldGroup label={language === 'en' ? (isBPro ? 'Meeting' : 'Session') : 'Sesi'}>
                    <select 
                      value={formData.session}
                      onChange={(e) => setFormData({...formData, session: parseInt(e.target.value)})}
                      className="studelle-input appearance-none bg-white border-studelle-emerald/10 text-xs h-10 py-2 px-3"
                    >
-                     {sessions.map(i => <option key={i} value={i}>{isBPro ? 'Pertemuan' : 'Sesi'} {i}</option>)}
+                     {sessions.map(i => (
+                       <option key={i} value={i}>
+                         {language === 'en' 
+                           ? `${isBPro ? 'Meeting' : 'Session'} ${i}` 
+                           : `${isBPro ? 'Pertemuan' : 'Sesi'} ${i}`}
+                       </option>
+                     ))}
                    </select>
                 </FieldGroup>
                 
-                <FieldGroup label="Jenis">
+                <FieldGroup label={language === 'en' ? 'Component Type' : 'Jenis'}>
                    <select 
                      value={formData.type}
                      onChange={(e) => setFormData({...formData, type: e.target.value})}
                      className="studelle-input appearance-none bg-white border-studelle-emerald/10 text-xs h-10 py-2 px-3"
                    >
-                     {!isBPro && <option value="Kehadiran">Kehadiran</option>}
-                     {!isBPro && <option value="Tuton">Tuton</option>}
-                     <option value="TMK">TMK</option>
+                     {!isBPro && <option value="Kehadiran">{language === 'en' ? 'Attendance' : 'Kehadiran'}</option>}
+                     {!isBPro && <option value="Tuton">{language === 'en' ? 'Tuton' : 'Tuton'}</option>}
+                     <option value="TMK">{language === 'en' ? 'Assignment (TMK)' : 'TMK'}</option>
                    </select>
                 </FieldGroup>
 
-                <FieldGroup label="Nilai (0-100)">
+                <FieldGroup label={language === 'en' ? 'Mark (0-100)' : 'Nilai (0-100)'}>
                    <input 
                      type="number" 
                      value={formData.score}
@@ -607,7 +674,7 @@ const SessionEvaluation = () => {
                   className="w-full bg-[#002347] text-white hover:bg-[#001933] font-bold text-xs h-10 flex items-center justify-center gap-2 rounded-xl transition-all cursor-pointer shadow-md disabled:opacity-50"
                 >
                    {submitting ? <Loader2 size={16} className="animate-spin" /> : <Star size={16} />}
-                   <span>Simpan</span>
+                   <span>{language === 'en' ? 'Save Assessment' : 'Simpan'}</span>
                 </button>
               </div>
            </div>
@@ -616,21 +683,23 @@ const SessionEvaluation = () => {
            <div className="studelle-card overflow-hidden shadow-lg border border-studelle-emerald/10">
               <div className="p-5 border-b border-studelle-emerald/5 bg-studelle-cream-light/30">
                  <h3 className="text-lg font-serif font-bold text-studelle-emerald leading-none tracking-tight">Performance Board</h3>
-                 <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">Detail Evaluasi Sesi Akademik</p>
+                 <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
+                   {language === 'en' ? 'Detailed Academic Tutorial Session Breakdown' : 'Detail Evaluasi Sesi Akademik'}
+                 </p>
               </div>
 
               <div className="overflow-x-auto">
                  <table className="w-full text-left border-collapse">
                     <thead>
                        <tr className="bg-studelle-emerald/5 text-studelle-emerald/60 text-[10px] font-bold tracking-wider uppercase border-b border-studelle-emerald/10">
-                          <th className="px-4 py-3">{isBPro ? 'PERTEMUAN' : 'SESI'}</th>
-                          {!isBPro && <th className="px-4 py-3 text-center border-l border-studelle-emerald/5">KEHADIRAN (20%)</th>}
-                          {!isBPro && <th className="px-4 py-3 text-center border-l border-studelle-emerald/5">TUTON (30%)</th>}
+                          <th className="px-4 py-3">{language === 'en' ? (isBPro ? 'MEETING' : 'SESSION') : (isBPro ? 'PERTEMUAN' : 'SESI')}</th>
+                          {!isBPro && <th className="px-4 py-3 text-center border-l border-studelle-emerald/5">{language === 'en' ? 'ATTENDANCE (20%)' : 'KEHADIRAN (20%)'}</th>}
+                          {!isBPro && <th className="px-4 py-3 text-center border-l border-studelle-emerald/5">{language === 'en' ? 'TUTON (30%)' : 'TUTON (30%)'}</th>}
                           <th className="px-4 py-3 text-center border-l border-studelle-emerald/5">
                             TMK {isBPro ? '(100%)' : '(50%)'}
                           </th>
-                          <th className="px-4 py-3 text-center border-l border-studelle-emerald/5 bg-studelle-gold/5">AKUMULASI</th>
-                          <th className="px-4 py-3 text-right border-l border-studelle-emerald/5">AKSI</th>
+                          <th className="px-4 py-3 text-center border-l border-studelle-emerald/5 bg-studelle-gold/5">{language === 'en' ? 'WEIGHTED TOTAL' : 'AKUMULASI'}</th>
+                          <th className="px-4 py-3 text-right border-l border-studelle-emerald/5">{language === 'en' ? 'ACTIONS' : 'AKSI'}</th>
                        </tr>
                     </thead>
                     <tbody className="divide-y divide-studelle-emerald/5">
@@ -709,7 +778,7 @@ const SessionEvaluation = () => {
                                        onClick={() => {
                                          const ids = [keh.id, tut.id, tmk.id].filter(id => id);
                                          if (ids.length === 0) return;
-                                         if (window.confirm(`Hapus semua data untuk sesi ${num}?`)) {
+                                         if (window.confirm(isEn ? `Delete all records for session ${num}?` : `Hapus semua data untuk sesi ${num}?`)) {
                                            ids.forEach(async (id) => {
                                              if (id) await deleteEvaluation(userId!, selectedCourse.id, id);
                                            });
@@ -726,7 +795,9 @@ const SessionEvaluation = () => {
                        })}
                        
                        <tr className="bg-studelle-emerald text-white font-serif">
-                          <td className="px-4 py-3 text-xs font-bold" colSpan={isBPro ? 2 : 4}>GRAND TOTAL NILAI AKHIR</td>
+                          <td className="px-4 py-3 text-xs font-bold" colSpan={isBPro ? 2 : 4}>
+                            {language === 'en' ? 'GRAND TOTAL FINAL MARK' : 'GRAND TOTAL NILAI AKHIR'}
+                          </td>
                           <td className="px-4 py-3 text-center text-lg font-bold text-studelle-gold bg-black/10 border-l border-white/10 tracking-tighter">
                             {grandTotal.toFixed(1)}
                           </td>
@@ -748,7 +819,11 @@ const SessionEvaluation = () => {
            <div className="w-24 h-24 bg-studelle-emerald/5 rounded-[3rem] mx-auto flex items-center justify-center text-studelle-emerald/10">
               <GraduationCap size={64} />
            </div>
-           <p className="text-xl font-serif font-medium text-studelle-emerald/30 max-w-md mx-auto">Tentukan matakuliah Anda di menu Kurikulum untuk memulai pemantauan sesi akademik.</p>
+           <p className="text-xl font-serif font-medium text-studelle-emerald/30 max-w-md mx-auto">
+             {language === 'en'
+               ? 'Please configure your courses in the Curriculum menu to begin tracking academic tutorial sessions.'
+               : 'Tentukan matakuliah Anda di menu Kurikulum untuk memulai pemantauan sesi akademik.'}
+           </p>
         </div>
       )}
 

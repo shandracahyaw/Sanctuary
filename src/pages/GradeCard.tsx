@@ -12,6 +12,7 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { useAuth } from '@/src/contexts/AuthContext';
+import { useLanguage } from '@/src/contexts/LanguageContext';
 import { subscribeCourses, addGrade, subscribeGrades, deleteGrade, updateGrade } from '@/src/services/firestoreService';
 import { cn } from '@/src/lib/utils';
 import jsPDF from 'jspdf';
@@ -32,6 +33,8 @@ const gradeMapping: { [key: string]: number } = {
 
 const GradeCard = () => {
   const { user, userId, profile } = useAuth();
+  const { language, t, translateCourseName } = useLanguage();
+  const isEn = language === 'en';
   const [activeSem, setActiveSem] = useState(1);
   const [courses, setCourses] = useState<any[]>([]);
   const [grades, setGrades] = useState<any[]>([]);
@@ -221,17 +224,17 @@ const GradeCard = () => {
     doc.text("Personal Information System Academic (SIA) - Transferred from MyUT Website", 105, 30, { align: "center" });
 
     // Identity Section title
-    const idTitle = "IDENTITAS MAHASISWA";
+    const idTitle = isEn ? "STUDENT IDENTITY" : "IDENTITAS MAHASISWA";
     const titleY = 58; 
     
     // Identity Content
     const labels = [
-      { label: "NAMA LENGKAP", value: (profile?.displayName || '-').toUpperCase() },
-      { label: "NIM / ID SISWA", value: (profile?.nim || '-') },
-      { label: "FAKULTAS", value: (profile?.faculty || 'Fakultas Belum Set') },
-      { label: "PROGRAM STUDI", value: (profile?.programStudy || 'Prodi Belum Set') },
-      { label: "SEMESTER AKTIF", value: String(activeSem) },
-      { label: "UPBJJ-UT DAERAH", value: "MAKASSAR" },
+      { label: isEn ? "FULL NAME" : "NAMA LENGKAP", value: (profile?.displayName || '-').toUpperCase() },
+      { label: isEn ? "STUDENT ID / NIM" : "NIM / ID SISWA", value: (profile?.nim || '-') },
+      { label: isEn ? "FACULTY" : "FAKULTAS", value: (profile?.faculty || (isEn ? 'Faculty Not Set' : 'Fakultas Belum Set')) },
+      { label: isEn ? "PROGRAMME OF STUDY" : "PROGRAM STUDI", value: (profile?.programStudy || (isEn ? 'Programme Not Set' : 'Prodi Belum Set')) },
+      { label: isEn ? "ACTIVE TERM" : "SEMESTER AKTIF", value: String(activeSem) },
+      { label: isEn ? "REGIONAL CENTRE" : "UPBJJ-UT DAERAH", value: "MAKASSAR" },
     ];
 
     const boxStartY = titleY + 5;
@@ -289,7 +292,7 @@ const GradeCard = () => {
     doc.setFontSize(10);
     doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
 
-    const labelColumnWidth = 45;
+    const labelColumnWidth = isEn ? 50 : 45;
     const colonWidth = 3;
     labels.forEach((item, i) => {
       doc.setFont("times", "bold");
@@ -306,19 +309,22 @@ const GradeCard = () => {
 
     // Table Header Info
     const tableTitleY = contentEndY + 10; 
+    const tableTitleText = isEn 
+      ? `ACADEMIC GRADE CARD (KHS) TERM ${activeSem}`
+      : `INFORMASI NILAI KHS SEMESTER ${activeSem}`;
     
     doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
     doc.setFont("times", "bold");
     doc.setFontSize(12);
-    doc.text(`INFORMASI NILAI KHS SEMESTER ${activeSem}`, 11, tableTitleY);
-    doc.line(11, tableTitleY + 2, 11 + doc.getTextWidth(`INFORMASI NILAI KHS SEMESTER ${activeSem}`), tableTitleY + 2); 
+    doc.text(tableTitleText, 11, tableTitleY);
+    doc.line(11, tableTitleY + 2, 11 + doc.getTextWidth(tableTitleText), tableTitleY + 2); 
     
     // Prepare data: merge activeCourses with grades to show all courses in sem
     const semGradesForPDF = activeCourses.map(course => {
       const grade = activeGrades.find(g => g.courseId === course.id);
       return {
         code: course.code,
-        name: course.name,
+        name: isEn ? (translateCourseName(course.name || '', 'en') || course.name) : course.name,
         sks: course.sks,
         letterGrade: grade?.letterGrade || '-',
         point: grade?.point || 0,
@@ -327,10 +333,14 @@ const GradeCard = () => {
       };
     }).sort((a, b) => (a.code || '').localeCompare(b.code || ''));
 
+    const tableHeaders = isEn
+      ? [['CODE', 'COURSE MODULE', 'CREDITS', 'GRADE', 'POINT', 'QUALITY', 'STATUS']]
+      : [['KODE MK', 'MATAKULIAH', 'SKS', 'NILAI', 'BOBOT', 'MUTU', 'KET']];
+
     // Table
     autoTable(doc, {
       startY: tableTitleY + 10, // Gap ~9mm (1.5 lines)
-      head: [['KODE MK', 'MATAKULIAH', 'SKS', 'NILAI', 'BOBOT', 'MUTU', 'KET']],
+      head: tableHeaders,
       body: semGradesForPDF.map(g => [
         (g.code || '-').toUpperCase(),
         (g.name || '-'),
@@ -338,7 +348,9 @@ const GradeCard = () => {
         g.letterGrade || '-',
         (g.point || 0).toFixed(2),
         (g.totalPoint || 0).toFixed(2),
-        (g.letterGrade === 'E' || g.letterGrade === '-' || g.point === 0) ? 'TL' : 'LL'
+        (g.letterGrade === 'E' || g.letterGrade === '-' || g.point === 0) 
+          ? (isEn ? 'FAIL' : 'TL') 
+          : (isEn ? 'PASS' : 'LL')
       ]),
       headStyles: { 
         fillColor: PRIMARY_COLOR as any, 
@@ -408,17 +420,17 @@ const GradeCard = () => {
     
     // Left stats (Vertical Centering: 3 lines, spacing 6.0 for perfect balance)
     const labelX = 18;
-    const colonX = 64;
+    const colonX = isEn ? 68 : 64;
     const summaryRowHeight = 6.0;
     const startOffset = 11.5; // Optimized starting offset
     
-    doc.text("TOTAL SKS SEMESTER", labelX, finalY + startOffset);
+    doc.text(isEn ? "TERM CREDITS" : "TOTAL SKS SEMESTER", labelX, finalY + startOffset);
     doc.text(`: ${totalSKSActive}`, colonX, finalY + startOffset);
     
-    doc.text("TOTAL MUTU SEMESTER", labelX, finalY + startOffset + summaryRowHeight);
+    doc.text(isEn ? "TERM QUALITY POINTS" : "TOTAL MUTU SEMESTER", labelX, finalY + startOffset + summaryRowHeight);
     doc.text(`: ${totalMutuActive.toFixed(2)}`, colonX, finalY + startOffset + summaryRowHeight);
     
-    doc.text("TOTAL SKS KUMULATIF", labelX, finalY + startOffset + (2 * summaryRowHeight));
+    doc.text(isEn ? "CUMULATIVE CREDITS" : "TOTAL SKS KUMULATIF", labelX, finalY + startOffset + (2 * summaryRowHeight));
     doc.text(`: ${totalSKS}`, colonX, finalY + startOffset + (2 * summaryRowHeight));
 
     // Right stats (IP) (Vertical Centering: 2 lines, increased font size)
@@ -426,10 +438,10 @@ const GradeCard = () => {
     const rightRowHeight = 10.0;
     const rightStartOffset = 12.5;
 
-    doc.text(`IPS Semester ${activeSem}`, dividerX + 8, finalY + rightStartOffset);
+    doc.text(isEn ? `Term ${activeSem} GPA` : `IPS Semester ${activeSem}`, dividerX + 8, finalY + rightStartOffset);
     doc.text(`: ${ips.toFixed(2)}`, dividerX + 48, finalY + rightStartOffset);
 
-    doc.text("IP Kumulatif", dividerX + 8, finalY + rightStartOffset + rightRowHeight);
+    doc.text(isEn ? "Cumulative GPA" : "IP Kumulatif", dividerX + 8, finalY + rightStartOffset + rightRowHeight);
     doc.text(`: ${ipk.toFixed(2)}`, dividerX + 48, finalY + rightStartOffset + rightRowHeight);
 
     // Dynamic Box for Table & Summary
@@ -453,11 +465,20 @@ const GradeCard = () => {
     doc.setTextColor(150, 150, 150);
     doc.setFont("times", "normal");
     const now = new Date();
-    const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    doc.text(`Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`, 105, 285, { align: "center" });
+    const dateStr = isEn
+      ? now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+      : now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const timeStr = isEn
+      ? now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+      : now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    const footerText = isEn
+      ? `This document was automatically generated via MyUT Website on: ${dateStr} at ${timeStr}`
+      : `Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`;
+    doc.text(footerText, 105, 285, { align: "center" });
 
-    doc.save(`KHS_Smt_${activeSem}_${(profile?.displayName || 'Mahasiswa').replace(/\s+/g, '_')}.pdf`);
+    doc.save(isEn 
+      ? `GradeCard_Term_${activeSem}_${(profile?.displayName || 'Student').replace(/\s+/g, '_')}.pdf`
+      : `KHS_Smt_${activeSem}_${(profile?.displayName || 'Mahasiswa').replace(/\s+/g, '_')}.pdf`);
     } catch (err) {
       console.error("Gagal mencetak KHS:", err);
     } finally {
@@ -467,7 +488,7 @@ const GradeCard = () => {
 
   return (
     <div className="space-y-12 pb-20 pt-6">
-      <PageHeader title="Kartu Hasil Studi" />
+      <PageHeader title={isEn ? "Academic Grade Card" : "Kartu Hasil Studi"} />
 
       {/* Tabs Container */}
       <div className="bg-studelle-emerald p-2 rounded-[2rem] border border-white/5 overflow-x-auto no-scrollbar shadow-2xl">
@@ -483,7 +504,7 @@ const GradeCard = () => {
                   : "text-white/30 hover:text-white/60 hover:bg-white/5"
               )}
             >
-              Semester {sem}
+              {isEn ? `Term ${sem}` : `Semester ${sem}`}
             </button>
           ))}
         </div>
@@ -492,7 +513,9 @@ const GradeCard = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="studelle-card p-10 flex flex-col justify-between min-h-[180px] relative overflow-hidden bg-studelle-emerald text-white group border-none shadow-2xl">
            <div className="relative z-10 space-y-2">
-              <p className="text-[10px] font-bold tracking-[0.3em] opacity-50">Indeks Prestasi Semester</p>
+              <p className="text-[10px] font-bold tracking-[0.3em] opacity-50">
+                {isEn ? 'Term Grade Point Average' : 'Indeks Prestasi Semester'}
+              </p>
               <h4 className="text-7xl font-serif font-bold tracking-tighter">{ips.toFixed(2)}</h4>
            </div>
            <div className="absolute top-0 right-0 p-6 opacity-10 transform scale-150 group-hover:rotate-12 transition-transform duration-1000">
@@ -505,27 +528,31 @@ const GradeCard = () => {
 
         <div className="studelle-card p-10 flex flex-col justify-between min-h-[180px] relative overflow-hidden border-studelle-emerald/10 shadow-xl">
            <div className="space-y-2">
-              <p className="text-[10px] font-bold tracking-[0.3em] text-studelle-emerald/50">IP Kumulatif</p>
+              <p className="text-[10px] font-bold tracking-[0.3em] text-studelle-emerald/50">
+                {isEn ? 'Cumulative GPA' : 'IP Kumulatif'}
+              </p>
               <h4 className="text-7xl font-serif font-bold text-studelle-emerald tracking-tighter">{ipk.toFixed(2)}</h4>
            </div>
            <div className="absolute top-0 right-0 p-6 opacity-5">
               <Star size={80} />
            </div>
            <div className="w-fit bg-studelle-gold/10 px-5 py-2 rounded-xl text-[10px] font-bold text-studelle-gold tracking-widest">
-              Evaluasi Terpusat
+              {isEn ? 'Centralised Evaluation' : 'Evaluasi Terpusat'}
            </div>
         </div>
 
         <div className="studelle-card p-10 flex flex-col justify-between min-h-[180px] relative overflow-hidden bg-white/5 shadow-xl border-white/10">
            <div className="space-y-2">
-              <p className="text-[10px] font-bold tracking-[0.3em] text-white/50">SKS Terselesaikan</p>
+              <p className="text-[10px] font-bold tracking-[0.3em] text-white/50">
+                {isEn ? 'Completed Credits' : 'SKS Terselesaikan'}
+              </p>
               <h4 className="text-7xl font-serif font-bold text-studelle-gold tracking-tighter">{totalSKS}</h4>
            </div>
            <div className="absolute top-0 right-0 p-6 opacity-10">
               <Award size={80} />
            </div>
            <div className="w-fit bg-white/10 text-white px-5 py-2 rounded-xl text-[10px] font-bold tracking-widest border border-white/10">
-              Target 144 SKS
+              {isEn ? 'Target 144 Credits' : 'Target 144 SKS'}
            </div>
         </div>
       </div>
@@ -538,22 +565,30 @@ const GradeCard = () => {
                  <Plus size={18} />
               </div>
               <div>
-                 <h3 className="text-lg font-serif font-bold text-studelle-emerald leading-none">Input Capaian</h3>
-                 <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">Registrasi Nilai Akademik Baru</p>
+                 <h3 className="text-lg font-serif font-bold text-studelle-emerald leading-none">
+                   {isEn ? 'Record Grade' : 'Input Capaian'}
+                 </h3>
+                 <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
+                   {isEn ? 'Register New Academic Grade' : 'Registrasi Nilai Akademik Baru'}
+                 </p>
               </div>
            </div>
 
            <div className="space-y-4">
               <div className="space-y-1.5">
-                 <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">Matakuliah</label>
+                 <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">
+                   {isEn ? 'Course Module' : 'Matakuliah'}
+                 </label>
                  <select 
                    value={formData.courseId}
                    onChange={(e) => setFormData({...formData, courseId: e.target.value})}
                    className="studelle-input appearance-none cursor-pointer bg-white border-studelle-emerald/10 text-xs h-10 py-2 px-3"
                  >
-                    <option value="">Klik untuk memilih...</option>
+                    <option value="">{isEn ? 'Click to select...' : 'Klik untuk memilih...'}</option>
                     {activeCourses.map(c => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
+                      <option key={c.id} value={c.id}>
+                        [{c.code}] {isEn ? (translateCourseName(c.name || '', 'en') || c.name) : c.name}
+                      </option>
                     ))}
                  </select>
               </div>
@@ -572,7 +607,9 @@ const GradeCard = () => {
                     </select>
                  </div>
                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">Nilai Mutu</label>
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">
+                      {isEn ? 'Grade Point' : 'Nilai Mutu'}
+                    </label>
                     <div className="studelle-input bg-studelle-emerald/5 border-none h-10 flex items-center justify-center font-bold text-xs text-studelle-emerald/60">
                        {gradeMapping[formData.letterGrade]?.toFixed(2)}
                     </div>
@@ -581,13 +618,17 @@ const GradeCard = () => {
 
               <div className="grid grid-cols-2 gap-3">
                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">Bobot SKS</label>
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">
+                      {isEn ? 'Credits' : 'Bobot SKS'}
+                    </label>
                     <div className="studelle-input bg-studelle-emerald/5 border-none h-10 flex items-center justify-center font-bold text-xs text-studelle-emerald/60">
                        {selectedCourse?.sks || 0}
                     </div>
                  </div>
                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">Total Mutu</label>
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">
+                      {isEn ? 'Quality Points' : 'Total Mutu'}
+                    </label>
                     <div className="studelle-input bg-studelle-emerald/10 border-none h-10 flex items-center justify-center font-bold text-xs text-studelle-accent">
                        {((selectedCourse?.sks || 0) * (gradeMapping[formData.letterGrade] || 0)).toFixed(2)}
                     </div>
@@ -595,14 +636,16 @@ const GradeCard = () => {
               </div>
 
               <div className="space-y-1.5">
-                 <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">Status Kelulusan</label>
+                 <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">
+                   {isEn ? 'Passing Status' : 'Status Kelulusan'}
+                 </label>
                  <select 
                    value={formData.status}
                    onChange={(e) => setFormData({...formData, status: e.target.value})}
                    className="studelle-input appearance-none cursor-pointer bg-white border-studelle-emerald/10 text-xs h-10 py-2 px-3"
                  >
-                    <option>Lulus (LL)</option>
-                    <option>Tidak Lulus (TL)</option>
+                    <option value="Lulus (LL)">{isEn ? 'Passed (LL)' : 'Lulus (LL)'}</option>
+                    <option value="Tidak Lulus (TL)">{isEn ? 'Failed (TL)' : 'Tidak Lulus (TL)'}</option>
                  </select>
               </div>
 
@@ -611,14 +654,18 @@ const GradeCard = () => {
                 disabled={submitting || !formData.courseId}
                 className="w-full bg-[#002347] text-white hover:bg-[#001933] font-bold text-xs h-10 flex items-center justify-center gap-2 rounded-xl transition-all cursor-pointer shadow-md disabled:opacity-50"
               >
-                 {submitting ? <Loader2 size={16} className="animate-spin" /> : (editingId ? "Perbarui Capaian" : "Simpan Capaian")}
+                 {submitting ? (
+                   <Loader2 size={16} className="animate-spin" />
+                 ) : (
+                   editingId ? (isEn ? "Update Grade" : "Perbarui Capaian") : (isEn ? "Save Grade" : "Simpan Capaian")
+                 )}
               </button>
               {editingId && (
                 <button 
                   onClick={resetForm}
                   className="w-full text-[10px] font-bold tracking-widest text-studelle-emerald/50 uppercase hover:text-studelle-emerald transition-colors"
                 >
-                  Batal Edit
+                  {isEn ? 'Cancel Edit' : 'Batal Edit'}
                 </button>
               )}
            </div>
@@ -633,14 +680,25 @@ const GradeCard = () => {
                        <FileSpreadsheet size={20} />
                     </div>
                     <div>
-                       <h3 className="text-lg font-serif font-bold text-studelle-emerald leading-none">Semester {activeSem}</h3>
-                       <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">Verifikasi Sistem Akademik Terintegrasi</p>
+                       <h3 className="text-lg font-serif font-bold text-studelle-emerald leading-none">
+                         {isEn ? `Term ${activeSem}` : `Semester ${activeSem}`}
+                       </h3>
+                       <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
+                         {isEn ? 'Integrated Academic System Verification' : 'Verifikasi Sistem Akademik Terintegrasi'}
+                       </p>
                     </div>
                  </div>
                  <div className="bg-studelle-emerald text-white px-4 py-2 rounded-xl text-[10px] font-bold tracking-wider shadow-sm flex items-center gap-3">
-                    <span>{totalSKSActive} SKS Terproses</span>
+                    <span>{totalSKSActive} {isEn ? 'Credits Processed' : 'SKS Terproses'}</span>
                     <div className="w-px h-3 bg-white/20" />
-                    <button onClick={handleDownloadPDF} disabled={downloadingPDF} className="hover:text-studelle-gold transition-colors uppercase disabled:opacity-50 flex items-center gap-1 cursor-pointer">{downloadingPDF ? <Loader2 size={12} className="animate-spin" /> : null}{downloadingPDF ? 'Memproses...' : 'Cetak'}</button>
+                    <button 
+                      onClick={handleDownloadPDF} 
+                      disabled={downloadingPDF} 
+                      className="hover:text-studelle-gold transition-colors uppercase disabled:opacity-50 flex items-center gap-1 cursor-pointer"
+                    >
+                      {downloadingPDF ? <Loader2 size={12} className="animate-spin" /> : null}
+                      {downloadingPDF ? (isEn ? 'Processing...' : 'Memproses...') : (isEn ? 'Print' : 'Cetak')}
+                    </button>
                  </div>
               </div>
 
@@ -648,14 +706,14 @@ const GradeCard = () => {
                  <table className="w-full text-left border-collapse">
                     <thead>
                         <tr className="border-b border-studelle-emerald/10 text-studelle-emerald/60 text-[10px] font-bold tracking-wider uppercase bg-studelle-emerald/5">
-                           <th className="px-4 py-3">KODE</th>
-                           <th className="px-4 py-3">MATAKULIAH</th>
-                           <th className="px-4 py-3 text-center">SKS</th>
-                           <th className="px-4 py-3 text-center">NILAI</th>
-                           <th className="px-4 py-3 text-center">BOBOT</th>
-                           <th className="px-4 py-3 text-center">MUTU</th>
-                           <th className="px-4 py-3 text-center">KET</th>
-                           <th className="px-4 py-3 text-right">AKSI</th>
+                           <th className="px-4 py-3">{isEn ? 'CODE' : 'KODE'}</th>
+                           <th className="px-4 py-3">{isEn ? 'COURSE MODULE' : 'MATAKULIAH'}</th>
+                           <th className="px-4 py-3 text-center">{isEn ? 'CREDITS' : 'SKS'}</th>
+                           <th className="px-4 py-3 text-center">{isEn ? 'GRADE' : 'NILAI'}</th>
+                           <th className="px-4 py-3 text-center">{isEn ? 'POINT' : 'BOBOT'}</th>
+                           <th className="px-4 py-3 text-center">{isEn ? 'QUALITY' : 'MUTU'}</th>
+                           <th className="px-4 py-3 text-center">{isEn ? 'STATUS' : 'KET'}</th>
+                           <th className="px-4 py-3 text-right">{isEn ? 'ACTIONS' : 'AKSI'}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-studelle-emerald/5">
@@ -667,10 +725,12 @@ const GradeCard = () => {
                               </td>
                               <td className="px-4 py-3">
                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                   <p className="text-xs font-serif font-bold text-studelle-emerald">{grade.courseName}</p>
+                                   <p className="text-xs font-serif font-bold text-studelle-emerald">
+                                     {isEn ? (translateCourseName(grade.courseName || '', 'en') || grade.courseName) : grade.courseName}
+                                   </p>
                                    {(grade.courseName?.toLowerCase().includes('revisi') || grade.isRevisi) && (
                                      <span className="text-[9px] font-sans font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 uppercase tracking-tight">
-                                       Versi Revisi
+                                       {isEn ? 'Revised Version' : 'Versi Revisi'}
                                      </span>
                                    )}
                                  </div>
@@ -692,26 +752,26 @@ const GradeCard = () => {
                                      ? "bg-red-50 text-red-500 border-red-100" 
                                      : "bg-studelle-emerald text-white border-studelle-emerald"
                                  )}>
-                                   {grade.status?.includes('TL') ? 'TL' : 'LL'}
+                                   {grade.status?.includes('TL') ? (isEn ? 'FAIL' : 'TL') : (isEn ? 'PASS' : 'LL')}
                                  </span>
                               </td>
                               <td className="px-4 py-3 text-right">
                                  <div className="flex justify-end gap-1.5 transition-all">
                                     <button 
                                       onClick={() => handleEdit(grade)}
-                                      title="Edit Nilai"
-                                      className="w-7 h-7 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-studelle-gold hover:bg-white transition-all shadow-sm border border-transparent hover:border-studelle-gold/20"
+                                      title={isEn ? "Edit Grade" : "Edit Nilai"}
+                                      className="w-7 h-7 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-studelle-gold hover:bg-white transition-all shadow-sm border border-transparent hover:border-studelle-gold/20 cursor-pointer"
                                     >
                                        <Edit2 size={14} />
                                     </button>
                                     <button 
                                       onClick={() => {
-                                        if(window.confirm('Hapus rincian nilai ini?')) {
+                                        if(window.confirm(isEn ? 'Delete this grade record?' : 'Hapus rincian nilai ini?')) {
                                           handleDelete(grade.id);
                                         }
                                       }}
-                                      title="Hapus Nilai"
-                                      className="w-7 h-7 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-red-500 hover:bg-white transition-all shadow-sm border border-transparent hover:border-red-100"
+                                      title={isEn ? "Delete Grade" : "Hapus Nilai"}
+                                      className="w-7 h-7 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-red-500 hover:bg-white transition-all shadow-sm border border-transparent hover:border-red-100 cursor-pointer"
                                     >
                                        <Trash2 size={14} />
                                     </button>
@@ -725,7 +785,9 @@ const GradeCard = () => {
                                <div className="w-24 h-24 bg-studelle-emerald/5 rounded-[3rem] mx-auto flex items-center justify-center text-studelle-emerald/10 shadow-inner">
                                   <GraduationCap size={48} />
                                </div>
-                               <p className="text-xl font-serif font-medium text-studelle-emerald/40">Belum ada rincian nilai di Semester {activeSem}.</p>
+                               <p className="text-xl font-serif font-medium text-studelle-emerald/40">
+                                 {isEn ? `No grade details recorded for Term ${activeSem}.` : `Belum ada rincian nilai di Semester ${activeSem}.`}
+                               </p>
                             </td>
                          </tr>
                        )}

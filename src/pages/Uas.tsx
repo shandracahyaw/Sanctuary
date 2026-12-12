@@ -3,12 +3,15 @@ import { PageHeader } from '@/src/components/ui/PageHeader';
 import { Plus, Printer, Calendar, Clock, MapPin, BookOpen, Edit3, Trash2, Loader2, FileSpreadsheet, CheckCircle2, ChevronDown } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { useAuth } from '@/src/contexts/AuthContext';
+import { useLanguage, translateCourseName } from '@/src/contexts/LanguageContext';
 import { addUasSchedule, subscribeUasSchedules, updateUasSchedule, deleteUasSchedule, subscribeCourses } from '@/src/services/firestoreService';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 const Uas = () => {
   const { profile, user, userId } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [activeSem, setActiveSem] = useState<number>(1);
   const [schedules, setSchedules] = useState<any[]>([]);
   const [userCourses, setUserCourses] = useState<any[]>([]);
@@ -113,7 +116,7 @@ const Uas = () => {
     e.preventDefault();
     if (!userId) return;
     if (!formData.courseName || !formData.courseCode) {
-      alert('Mohon pilih/isi kode dan nama matakuliah.');
+      alert(isEn ? 'Please select or enter the course code and title.' : 'Mohon pilih/isi kode dan nama matakuliah.');
       return;
     }
 
@@ -163,7 +166,7 @@ const Uas = () => {
 
   const handleDelete = async (id: string) => {
     if (!userId) return;
-    if (confirm('Apakah anda yakin ingin menghapus jadwal & hasil UAS ini?')) {
+    if (confirm(isEn ? 'Are you sure you want to delete this examination schedule & result?' : 'Apakah anda yakin ingin menghapus jadwal & hasil UAS ini?')) {
       try {
         await deleteUasSchedule(userId, id);
       } catch (err) {
@@ -191,7 +194,9 @@ const Uas = () => {
       doc.text('Personal Information System Academic (SIA) - Transferred from MyUT Website', 105, 28, { align: 'center' });
 
       // Student Identity
-      const titleText = 'JADWAL & HASIL UJIAN AKHIR SEMESTER (UAS)';
+      const titleText = isEn 
+        ? 'FINAL EXAMINATION TIMETABLE & RESULTS'
+        : 'JADWAL & HASIL UJIAN AKHIR SEMESTER (UAS)';
       const titleY = 52;
       doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
       doc.setFont('times', 'bold');
@@ -201,32 +206,39 @@ const Uas = () => {
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-      doc.text(`Nama: ${(profile?.displayName || user?.displayName || '-').toUpperCase()}`, 14, titleY + 8);
-      doc.text(`NIM: ${profile?.nim || '-'}`, 14, titleY + 14);
+      doc.text(`${isEn ? 'Name' : 'Nama'}: ${(profile?.displayName || user?.displayName || '-').toUpperCase()}`, 14, titleY + 8);
+      doc.text(`${isEn ? 'Student ID' : 'NIM'}: ${profile?.nim || '-'}`, 14, titleY + 14);
       doc.text(`Semester: ${activeSem}`, 120, titleY + 8);
-      doc.text(`UPBJJ-UT: MAKASSAR`, 120, titleY + 14);
+      doc.text(`${isEn ? 'Regional Centre' : 'UPBJJ-UT'}: MAKASSAR`, 120, titleY + 14);
 
       // Table
       const tableBody = currentSchedules.map((item, index) => {
         const total = item.totalQuestions || 40;
         const correct = item.correctCount || 0;
         const percentage = total > 0 ? Math.round((correct / total) * 100) : 0;
+        const sessionLabel = isEn ? (item.session || '-').replace('Sesi', 'Session') : (item.session || '-');
+        const translatedName = isEn ? (translateCourseName(item.courseName || '', 'en') || item.courseName) : (item.courseName || '-');
+
         return [
           (index + 1).toString(),
           item.date || '-',
-          item.session || '-',
+          sessionLabel,
           item.time || '-',
           item.location || '-',
           item.courseCode || '-',
-          item.courseName || '-',
+          translatedName,
           total.toString(),
           `${correct} / ${total} (${percentage}%)`
         ];
       });
 
+      const tableHeaders = isEn 
+        ? [['NO', 'DATE', 'SESSION', 'TIME', 'VENUE', 'CODE', 'COURSE MODULE', 'QUESTIONS', 'RESULT']]
+        : [['NO', 'TANGGAL', 'SESI', 'WAKTU', 'LOKASI', 'KODE MK', 'NAMA MATAKULIAH', 'SOAL', 'HASIL']];
+
       autoTable(doc, {
         startY: titleY + 20,
-        head: [['NO', 'TANGGAL', 'SESI', 'WAKTU', 'LOKASI', 'KODE MK', 'NAMA MATAKULIAH', 'SOAL', 'HASIL']],
+        head: tableHeaders,
         body: tableBody,
         headStyles: {
           fillColor: PRIMARY_COLOR as any,
@@ -257,9 +269,15 @@ const Uas = () => {
       const finalY = (doc as any).lastAutoTable?.finalY || 120;
       doc.setFontSize(8);
       doc.setTextColor(100, 100, 100);
-      doc.text(`Dokumen resmi ini dicetak secara digital pada ${new Date().toLocaleDateString('id-ID')}`, 14, finalY + 15);
+      const footerDateStr = isEn 
+        ? new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+        : new Date().toLocaleDateString('id-ID');
+      const footerText = isEn 
+        ? `This official document was digitally generated on ${footerDateStr}`
+        : `Dokumen resmi ini dicetak secara digital pada ${footerDateStr}`;
+      doc.text(footerText, 14, finalY + 15);
 
-      doc.save(`MyUT_UAS_Semester_${activeSem}_${(profile?.displayName || 'Mahasiswa').replace(/\s+/g, '_')}.pdf`);
+      doc.save(`MyUT_UAS_Semester_${activeSem}_${(profile?.displayName || 'Student').replace(/\s+/g, '_')}.pdf`);
     } catch (err) {
       console.error('PDF generation error:', err);
     }
@@ -300,10 +318,14 @@ const Uas = () => {
           </div>
           <div>
             <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">
-              {editingId ? 'Edit Schedule & Hasil UAS' : 'Tambah Schedule & Hasil UAS'}
+              {editingId 
+                ? (isEn ? 'Edit Examination Schedule & Results' : 'Edit Schedule & Hasil UAS') 
+                : (isEn ? 'Add Examination Schedule & Results' : 'Tambah Schedule & Hasil UAS')}
             </h3>
             <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
-              Khusus Semester {activeSem} — Input detail ujian dan perolehan jawaban benar
+              {isEn 
+                ? `Term ${activeSem} — Input examination details and correct answer tally`
+                : `Khusus Semester ${activeSem} — Input detail ujian dan perolehan jawaban benar`}
             </p>
           </div>
         </div>
@@ -311,7 +333,9 @@ const Uas = () => {
         <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
           {/* Tanggal */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Tanggal Ujian</label>
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+              {isEn ? 'Exam Date' : 'Tanggal Ujian'}
+            </label>
             <input
               type="date"
               min="2024-01-01"
@@ -323,23 +347,27 @@ const Uas = () => {
 
           {/* Sesi */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Sesi Ujian</label>
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+              {isEn ? 'Exam Session' : 'Sesi Ujian'}
+            </label>
             <select
               value={formData.session}
               onChange={(e) => handleSessionChange(e.target.value)}
               className="studelle-input text-xs py-2 appearance-none cursor-pointer bg-studelle-cream border-studelle-emerald/10 w-full"
             >
-              <option value="Sesi 1">Sesi 1</option>
-              <option value="Sesi 2">Sesi 2</option>
-              <option value="Sesi 3">Sesi 3</option>
-              <option value="Sesi 4">Sesi 4</option>
-              <option value="Sesi 5">Sesi 5</option>
+              <option value="Sesi 1">{isEn ? 'Session 1' : 'Sesi 1'}</option>
+              <option value="Sesi 2">{isEn ? 'Session 2' : 'Sesi 2'}</option>
+              <option value="Sesi 3">{isEn ? 'Session 3' : 'Sesi 3'}</option>
+              <option value="Sesi 4">{isEn ? 'Session 4' : 'Sesi 4'}</option>
+              <option value="Sesi 5">{isEn ? 'Session 5' : 'Sesi 5'}</option>
             </select>
           </div>
 
           {/* Waktu (Auto filled) */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Waktu (Otomatis)</label>
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+              {isEn ? 'Time (Automatic)' : 'Waktu (Otomatis)'}
+            </label>
             <input
               type="text"
               value={formData.time}
@@ -350,12 +378,14 @@ const Uas = () => {
 
           {/* Lokasi */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Lokasi Ujian</label>
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+              {isEn ? 'Exam Venue' : 'Lokasi Ujian'}
+            </label>
             <input
               type="text"
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              placeholder="Contoh: SMPN 1 Makassar / Ruang 201"
+              placeholder={isEn ? "e.g. Examination Hall 2 / Room 201" : "Contoh: SMPN 1 Makassar / Ruang 201"}
               className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10 w-full"
             />
           </div>
@@ -363,7 +393,7 @@ const Uas = () => {
           {/* Pilih Matakuliah dari System Courses */}
           <div className="space-y-1.5 sm:col-span-2 lg:col-span-2">
             <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
-              Pilih Matakuliah (Sistem Smt {activeSem})
+              {isEn ? `Select Course Module (Term ${activeSem})` : `Pilih Matakuliah (Sistem Smt ${activeSem})`}
             </label>
             <div className="relative">
               <select
@@ -373,15 +403,17 @@ const Uas = () => {
               >
                 <option value="" className="bg-white text-slate-900 font-medium">
                   {availableSemesterCourses.length > 0
-                    ? `-- Pilih Matakuliah Terdaftar (Smt ${activeSem}) --`
-                    : `-- Belum Ada Matakuliah Terinput di Smt ${activeSem} --`}
+                    ? (isEn ? `-- Select Registered Course (Term ${activeSem}) --` : `-- Pilih Matakuliah Terdaftar (Smt ${activeSem}) --`)
+                    : (isEn ? `-- No Registered Courses in Term ${activeSem} --` : `-- Belum Ada Matakuliah Terinput di Smt ${activeSem} --`)}
                 </option>
                 {availableSemesterCourses.map((c) => (
                   <option key={c.code} value={c.code} className="bg-white text-slate-900 font-medium">
-                    [{c.code}] {c.name}
+                    [{c.code}] {isEn ? (translateCourseName(c.name || '', 'en') || c.name) : c.name}
                   </option>
                 ))}
-                <option value="MANUAL" className="bg-white text-slate-900 font-bold text-studelle-accent">+ Input Manual Kode & Nama Matakuliah</option>
+                <option value="MANUAL" className="bg-white text-slate-900 font-bold text-studelle-accent">
+                  {isEn ? '+ Manually Enter Course Code & Title' : '+ Input Manual Kode & Nama Matakuliah'}
+                </option>
               </select>
               <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-studelle-emerald pointer-events-none" size={16} />
             </div>
@@ -389,7 +421,9 @@ const Uas = () => {
 
           {/* Kode Matkul */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Kode Matakuliah</label>
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+              {isEn ? 'Course Code' : 'Kode Matakuliah'}
+            </label>
             <input
               type="text"
               value={formData.courseCode}
@@ -407,12 +441,14 @@ const Uas = () => {
 
           {/* Matkul */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Nama Matakuliah</label>
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+              {isEn ? 'Course Title' : 'Nama Matakuliah'}
+            </label>
             <input
               type="text"
               value={formData.courseName}
               onChange={(e) => setFormData({ ...formData, courseName: e.target.value })}
-              placeholder="Contoh: Manajemen Keuangan"
+              placeholder={isEn ? "e.g. Financial Management" : "Contoh: Manajemen Keuangan"}
               readOnly={selectedCourseOption !== '' && selectedCourseOption !== 'MANUAL'}
               className={cn(
                 "studelle-input text-xs py-2 w-full font-serif font-bold not-italic",
@@ -425,7 +461,9 @@ const Uas = () => {
 
           {/* Jumlah Soal */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Jumlah Soal</label>
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+              {isEn ? 'Questions' : 'Jumlah Soal'}
+            </label>
             <select
               value={formData.totalQuestions}
               onChange={(e) => setFormData({ ...formData, totalQuestions: parseInt(e.target.value, 10) })}
@@ -433,7 +471,7 @@ const Uas = () => {
             >
               {[30, 35, 40, 45, 50].map((q) => (
                 <option key={q} value={q}>
-                  {q} Soal
+                  {q} {isEn ? 'Questions' : 'Soal'}
                 </option>
               ))}
             </select>
@@ -441,14 +479,16 @@ const Uas = () => {
 
           {/* Hasil (Manual Correct Answers) */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">Hasil (Jawaban Benar)</label>
+            <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
+              {isEn ? 'Result (Correct Answers)' : 'Hasil (Jawaban Benar)'}
+            </label>
             <input
               type="number"
               min={0}
               max={formData.totalQuestions}
               value={formData.correctCount}
               onChange={(e) => setFormData({ ...formData, correctCount: Math.min(formData.totalQuestions, Math.max(0, parseInt(e.target.value || '0', 10))) })}
-              placeholder={`Maks ${formData.totalQuestions}`}
+              placeholder={isEn ? `Max ${formData.totalQuestions}` : `Maks ${formData.totalQuestions}`}
               className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10 w-full font-bold text-studelle-emerald"
             />
           </div>
@@ -460,7 +500,7 @@ const Uas = () => {
                 onClick={resetForm}
                 className="text-xs font-bold text-studelle-emerald/60 hover:text-studelle-emerald uppercase tracking-wider px-3 py-2 cursor-pointer"
               >
-                Batal Edit
+                {isEn ? 'Cancel Edit' : 'Batal Edit'}
               </button>
             )}
             <button
@@ -468,7 +508,13 @@ const Uas = () => {
               disabled={submitting}
               className="studelle-button h-10 px-6 text-xs font-bold w-full sm:w-auto cursor-pointer"
             >
-              {submitting ? <Loader2 size={18} className="animate-spin" /> : editingId ? 'Perbarui Jadwal UAS' : 'Simpan Jadwal UAS'}
+              {submitting ? (
+                <Loader2 size={18} className="animate-spin" />
+              ) : editingId ? (
+                isEn ? 'Update Exam Schedule' : 'Perbarui Jadwal UAS'
+              ) : (
+                isEn ? 'Save Exam Schedule' : 'Simpan Jadwal UAS'
+              )}
             </button>
           </div>
         </form>
@@ -482,9 +528,11 @@ const Uas = () => {
               <Calendar size={20} />
             </div>
             <div>
-              <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">Jadwal UAS Semester {activeSem}</h3>
+              <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">
+                {isEn ? `Exam Schedule Term ${activeSem}` : `Jadwal UAS Semester ${activeSem}`}
+              </h3>
               <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
-                Daftar Matakuliah & Perolehan Nilai Hasil Ujian
+                {isEn ? 'List of Examined Course Modules & Obtained Scores' : 'Daftar Matakuliah & Perolehan Nilai Hasil Ujian'}
               </p>
             </div>
           </div>
@@ -494,14 +542,14 @@ const Uas = () => {
               onClick={handleDownloadPDF}
               disabled={currentSchedules.length === 0}
               className="bg-[#002347] hover:bg-[#001933] text-white font-bold py-2 px-3.5 rounded-xl text-xs flex items-center gap-2 transition-all cursor-pointer shadow-md disabled:opacity-40"
-              title="Cetak PDF UAS Semester Ini"
+              title={isEn ? "Print Exam Timetable PDF" : "Cetak PDF UAS Semester Ini"}
             >
               <Printer size={14} />
-              <span>Cetak PDF</span>
+              <span>{isEn ? 'Print PDF' : 'Cetak PDF'}</span>
             </button>
 
             <div className="bg-studelle-emerald text-white px-3 py-2 rounded-xl text-xs font-bold tracking-wider">
-              {currentSchedules.length} Matkul Ujian
+              {currentSchedules.length} {isEn ? 'Exam Modules' : 'Matkul Ujian'}
             </div>
           </div>
         </div>
@@ -510,15 +558,15 @@ const Uas = () => {
           <table className="w-full min-w-[800px] text-left">
             <thead>
               <tr className="border-b border-studelle-emerald/10 text-studelle-emerald/50 text-[10px] font-bold tracking-wider uppercase bg-studelle-emerald/[0.02]">
-                <th className="px-4 py-3">TANGGAL</th>
-                <th className="px-4 py-3 text-center">SESI</th>
-                <th className="px-4 py-3 text-center">WAKTU</th>
-                <th className="px-4 py-3">LOKASI</th>
-                <th className="px-4 py-3">KODE MK</th>
-                <th className="px-4 py-3">MATAKULIAH</th>
-                <th className="px-4 py-3 text-center">JUMLAH SOAL</th>
-                <th className="px-4 py-3 text-center">HASIL</th>
-                <th className="px-4 py-3 text-right">AKSI</th>
+                <th className="px-4 py-3">{isEn ? 'DATE' : 'TANGGAL'}</th>
+                <th className="px-4 py-3 text-center">{isEn ? 'SESSION' : 'SESI'}</th>
+                <th className="px-4 py-3 text-center">{isEn ? 'TIME' : 'WAKTU'}</th>
+                <th className="px-4 py-3">{isEn ? 'VENUE' : 'LOKASI'}</th>
+                <th className="px-4 py-3">{isEn ? 'CODE' : 'KODE MK'}</th>
+                <th className="px-4 py-3">{isEn ? 'COURSE MODULE' : 'MATAKULIAH'}</th>
+                <th className="px-4 py-3 text-center">{isEn ? 'QUESTIONS' : 'JUMLAH SOAL'}</th>
+                <th className="px-4 py-3 text-center">{isEn ? 'RESULT' : 'HASIL'}</th>
+                <th className="px-4 py-3 text-right">{isEn ? 'ACTIONS' : 'AKSI'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-studelle-emerald/10">
@@ -541,7 +589,7 @@ const Uas = () => {
                       </td>
                       <td className="px-4 py-3 text-center">
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-studelle-emerald/10 text-studelle-emerald">
-                          {item.session || '-'}
+                          {isEn ? (item.session || '-').replace('Sesi', 'Session') : (item.session || '-')}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center">
@@ -554,10 +602,14 @@ const Uas = () => {
                         <span className="text-xs font-mono font-bold text-studelle-accent">{item.courseCode || '-'}</span>
                       </td>
                       <td className="px-4 py-3">
-                        <p className="text-xs font-serif font-bold text-studelle-emerald">{item.courseName || '-'}</p>
+                        <p className="text-xs font-serif font-bold text-studelle-emerald">
+                          {isEn ? (translateCourseName(item.courseName || '', 'en') || item.courseName) : (item.courseName || '-')}
+                        </p>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className="text-xs font-mono font-bold text-studelle-emerald/70">{total} Soal</span>
+                        <span className="text-xs font-mono font-bold text-studelle-emerald/70">
+                          {total} {isEn ? 'Qs' : 'Soal'}
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-center">
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
@@ -573,14 +625,14 @@ const Uas = () => {
                         <div className="flex justify-end gap-1.5">
                           <button
                             onClick={() => handleEdit(item)}
-                            title="Edit Jadwal UAS"
+                            title={isEn ? "Edit Exam Schedule" : "Edit Jadwal UAS"}
                             className="w-8 h-8 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-studelle-gold hover:bg-white transition-all border border-transparent hover:border-studelle-gold/20 cursor-pointer"
                           >
                             <Edit3 size={14} />
                           </button>
                           <button
                             onClick={() => handleDelete(item.id)}
-                            title="Hapus Jadwal UAS"
+                            title={isEn ? "Delete Exam Schedule" : "Hapus Jadwal UAS"}
                             className="w-8 h-8 rounded-lg bg-studelle-emerald/5 flex items-center justify-center text-studelle-emerald/60 hover:text-red-500 hover:bg-white transition-all border border-transparent hover:border-red-100 cursor-pointer"
                           >
                             <Trash2 size={14} />
@@ -597,7 +649,9 @@ const Uas = () => {
                       <Calendar size={24} />
                     </div>
                     <p className="text-xs font-serif font-medium text-studelle-emerald/60">
-                      Belum ada jadwal & hasil UAS terdaftar di Semester {activeSem}.
+                      {isEn 
+                        ? `No examination schedules or results recorded for Term ${activeSem}.`
+                        : `Belum ada jadwal & hasil UAS terdaftar di Semester ${activeSem}.`}
                     </p>
                   </td>
                 </tr>

@@ -13,6 +13,7 @@ import {
   finalizeUTPdfChrome,
   formatFacultyDisplay,
   formatStudyProgramDisplay,
+  formatUTSemesterDisplay,
   formatUTSignatureDate,
   prepareUTPdfAssets,
   runUTAutoTable,
@@ -23,7 +24,7 @@ const semesters = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const Curriculum = () => {
   const { user, userId, profile } = useAuth();
-  const { language, t, translateCourseName } = useLanguage();
+  const { language, translateCourseName, translateCategory } = useLanguage();
   const [activeSem, setActiveSem] = useState(1);
   const [allCourses, setAllCourses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,10 +67,10 @@ const Curriculum = () => {
     );
 
     drawUTHeader(doc, {
-      universityTitle: isEn ? 'INDONESIA OPEN UNIVERSITY' : 'UNIVERSITAS TERBUKA',
+      universityTitle: isEn ? 'CYBER UNIVERSITY OF INDONESIA' : 'UNIVERSITAS TERBUKA',
       docTitle: isEn ? 'STUDY PLAN CARD (KRS)' : 'KARTU RENCANA STUDI (KRS)',
       subtitle: isEn
-        ? `Registered Course Modules — Term ${activeSem}`
+        ? `Registered Courses — Semester ${activeSem}`
         : `Daftar Mata Kuliah Terdaftar — Semester ${activeSem}`,
       programSubtitle: isEn
         ? 'Non-Face-to-Face Semester Package Programme (SIPAS NON-TTM)'
@@ -92,20 +93,20 @@ const Curriculum = () => {
           label: isEn ? 'Faculty' : 'Fakultas',
           value: formatFacultyDisplay(profile?.faculty, isEn),
         },
-        { label: isEn ? 'Regional Off.' : 'UT Daerah', value: 'UT Makassar' },
-        { label: isEn ? 'Term' : 'Semester', value: isEn ? `Term ${activeSem}` : `Semester ${activeSem}` },
+        { label: isEn ? 'Regional Ctr.' : 'UT Daerah', value: 'UT Makassar' },
+        { label: 'Semester', value: formatUTSemesterDisplay(activeSem) },
       ],
       44,
       photoDataUrl
     );
 
     const tableHeaders = isEn
-      ? [['No', 'Term', 'Code', 'Course Title', 'SKS', 'Type', 'Lecturer / Tutor']]
+      ? [['No', 'Sem', 'Code', 'Course Title', 'Credits', 'Type', 'Lecturer']]
       : [['No', 'Smt', 'Kode MK', 'Nama Mata Kuliah', 'SKS', 'Jenis', 'Dosen Pengampu']];
 
     const bodyRows = activeCourses.map((c, idx) => [
       String(idx + 1),
-      isEn ? `T-${c.semester}` : `Smt ${c.semester}`,
+      isEn ? `Sem ${c.semester}` : `Smt ${c.semester}`,
       (c.code || '-').toUpperCase(),
       translateCourseName(c.name || '', language) || c.name || '-',
       String(c.sks || 0),
@@ -119,7 +120,7 @@ const Curriculum = () => {
       '',
       '',
       isEn
-        ? `Total Term ${activeSem} Study Load (${activeCourses.length} Modules)`
+        ? `Total Study Load — Semester ${activeSem} (${activeCourses.length} Courses)`
         : `Total Beban Studi Semester ${activeSem} (${activeCourses.length} Matkul)`,
       String(totalSks),
       '',
@@ -133,10 +134,10 @@ const Curriculum = () => {
       columnStyles: {
         0: { halign: 'center', cellWidth: 10 },
         1: { halign: 'center', cellWidth: 14 },
-        2: { halign: 'center', cellWidth: 24 },
-        3: { halign: 'left', cellWidth: 65 },
-        4: { halign: 'center', cellWidth: 13 },
-        5: { halign: 'center', cellWidth: 18 },
+        2: { halign: 'center', cellWidth: 23 },
+        3: { halign: 'left', cellWidth: 63 },
+        4: { halign: 'center', cellWidth: 15 },
+        5: { halign: 'center', cellWidth: 19 },
         6: { halign: 'left', cellWidth: 38 },
       },
       didParseCell: (data) => {
@@ -151,7 +152,7 @@ const Curriculum = () => {
     drawUTSignature(doc, {
       city: 'Makassar',
       dateStr: formatUTSignatureDate(isEn),
-      roleLabel: isEn ? 'Undergraduate Student,' : 'Mahasiswa,',
+      roleLabel: isEn ? 'Student,' : 'Mahasiswa,',
       name: studentName,
       nim: profile?.nim || '-',
       startY: tableEndY + 14,
@@ -159,8 +160,8 @@ const Curriculum = () => {
 
     finalizeUTPdfChrome(doc);
 
-    const fileNamePrefix = isEn ? 'Curriculum' : 'Kurikulum';
-    doc.save(`${fileNamePrefix}_Smt_${activeSem}_${(profile?.nim || studentName || 'Mahasiswa').replace(/\s+/g, '_')}.pdf`);
+    const fileNamePrefix = isEn ? 'Study_Plan_KRS' : 'Kurikulum';
+    doc.save(`${fileNamePrefix}_Smt_${activeSem}_${(profile?.nim || studentName || 'Student').replace(/\s+/g, '_')}.pdf`);
   };
 
   const handleSubmit = async () => {
@@ -220,7 +221,7 @@ const Curriculum = () => {
 
   return (
     <div className="space-y-6 pb-16 pt-4">
-      <PageHeader title={language === 'en' ? "Curriculum Specification" : "Informasi Kurikulum"} />
+      <PageHeader title={language === 'en' ? "Academic Curriculum" : "Kurikulum Akademik"} />
 
       {/* Tabs Container */}
       <div className="bg-studelle-emerald p-1.5 rounded-2xl border border-white/10 shadow-xl">
@@ -256,8 +257,8 @@ const Curriculum = () => {
                </h3>
                <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
                  {editingId 
-                   ? (language === 'en' ? 'Update Academic Module Details' : 'Perbarui Rincian Struktur Akademik') 
-                   : (language === 'en' ? 'Enter New Academic Module Details' : 'Input Rincian Struktur Akademik Baru')}
+                   ? (language === 'en' ? 'Update Course Details' : 'Perbarui Rincian Struktur Akademik') 
+                   : (language === 'en' ? 'Enter New Course Details' : 'Input Rincian Struktur Akademik Baru')}
                </p>
             </div>
          </div>
@@ -276,7 +277,7 @@ const Curriculum = () => {
                  <option value="BPro">{language === 'en' ? 'BPro (Practical)' : 'BPro'}</option>
                  {activeSem === 7 && (
                    <option value="TAP (Tugas Akhir Program)">
-                     {language === 'en' ? 'TAP (Final Degree Programme Project)' : 'TAP (Tugas Akhir Program)'}
+                     {language === 'en' ? 'TAP (Final Programme Project)' : 'TAP (Tugas Akhir Program)'}
                    </option>
                  )}
                </select>
@@ -307,7 +308,7 @@ const Curriculum = () => {
             </div>
             <div className="space-y-1.5">
                <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
-                 {language === 'en' ? 'Credit Value (SKS)' : 'Bobot SKS'}
+                 {language === 'en' ? 'Credits (SKS)' : 'Bobot SKS'}
                </label>
                <input 
                  type="number" 
@@ -335,13 +336,13 @@ const Curriculum = () => {
             </div>
             <div className="space-y-1.5">
                <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
-                 {language === 'en' ? 'Lecturer / Module Tutor' : 'Dosen Pengampu'}
+                 {language === 'en' ? 'Lecturer' : 'Dosen Pengampu'}
                </label>
                <input 
                  type="text" 
                  value={formData.lecturer}
                  onChange={(e) => setFormData({...formData, lecturer: e.target.value})}
-                 placeholder={language === 'en' ? "Tutor full name" : "Nama lengkap dosen"} 
+                 placeholder={language === 'en' ? "Lecturer's full name" : "Nama lengkap dosen"} 
                  className="studelle-input text-xs py-2 bg-studelle-cream border-studelle-emerald/10"
                />
             </div>
@@ -402,7 +403,7 @@ const Curriculum = () => {
                      <th className="px-4 py-3">{language === 'en' ? 'COURSE TITLE' : 'NAMA MATKUL'}</th>
                      <th className="px-4 py-3 text-center">{language === 'en' ? 'CREDITS' : 'SKS'}</th>
                      <th className="px-4 py-3 text-center">{language === 'en' ? 'TYPE' : 'JENIS'}</th>
-                     <th className="px-4 py-3">{language === 'en' ? 'LECTURER / TUTOR' : 'DOSEN'}</th>
+                     <th className="px-4 py-3">{language === 'en' ? 'LECTURER' : 'DOSEN'}</th>
                      <th className="px-4 py-3 text-right">{language === 'en' ? 'ACTIONS' : 'AKSI'}</th>
                   </tr>
                </thead>
@@ -418,7 +419,7 @@ const Curriculum = () => {
                       <tr key={course.id} className="hover:bg-studelle-emerald/[0.03] transition-colors group">
                          <td className="px-4 py-3">
                             <p className="text-xs font-mono font-bold text-studelle-accent tracking-tight">{course.code}</p>
-                            <p className="text-[9px] font-medium text-studelle-emerald/50 mt-0.5">{course.category}</p>
+                            <p className="text-[9px] font-medium text-studelle-emerald/50 mt-0.5">{translateCategory(course.category)}</p>
                          </td>
                          <td className="px-4 py-3">
                             <p className="text-sm font-serif font-bold text-studelle-emerald tracking-tight not-italic">
@@ -501,7 +502,7 @@ const Curriculum = () => {
 
       <footer className="pt-8 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20 uppercase">
-          MyUT Website — Personal Information Academic System (SIA) © 2026
+          MyUT — {language === 'en' ? 'Academic Information System (SIA)' : 'Sistem Informasi Akademik (SIA)'} © 2026
         </p>
       </footer>
     </div>

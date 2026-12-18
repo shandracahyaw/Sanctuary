@@ -17,6 +17,7 @@ import {
   finalizeUTPdfChrome,
   formatFacultyDisplay,
   formatStudyProgramDisplay,
+  formatUTSemesterDisplay,
   formatUTSignatureDate,
   prepareUTPdfAssets,
   runUTAutoTable,
@@ -97,7 +98,7 @@ const Downloads = () => {
             label: isEn ? 'Faculty' : 'Fakultas',
             value: formatFacultyDisplay(profile?.faculty, isEn),
           },
-          { label: isEn ? 'Regional Off.' : 'UT Daerah', value: 'UT Makassar' },
+          { label: isEn ? 'Regional Ctr.' : 'UT Daerah', value: 'UT Makassar' },
           rightThird,
         ],
       });
@@ -108,7 +109,7 @@ const Downloads = () => {
         rightThird: { label: string; value: string }
       ) => {
         drawUTHeader(doc, {
-          universityTitle: isEn ? 'INDONESIA OPEN UNIVERSITY' : 'UNIVERSITAS TERBUKA',
+          universityTitle: isEn ? 'CYBER UNIVERSITY OF INDONESIA' : 'UNIVERSITAS TERBUKA',
           docTitle,
           subtitle,
           programSubtitle: isEn
@@ -124,7 +125,7 @@ const Downloads = () => {
         drawUTSignature(doc, {
           city: 'Makassar',
           dateStr: formatUTSignatureDate(isEn),
-          roleLabel: isEn ? 'Undergraduate Student,' : 'Mahasiswa,',
+          roleLabel: isEn ? 'Student,' : 'Mahasiswa,',
           name: studentDisplayName,
           nim: profile?.nim || '-',
           startY,
@@ -136,9 +137,9 @@ const Downloads = () => {
         const cardEndY = renderDocBannerAndCard(
           isEn ? 'STUDY PLAN CARD (KRS)' : 'KARTU RENCANA STUDI (KRS)',
           isEn
-            ? `Registered Course Modules — Term ${sem}`
+            ? `Registered Courses — Semester ${sem}`
             : `Daftar Mata Kuliah Terdaftar — Semester ${sem}`,
-          { label: isEn ? 'Term' : 'Semester', value: isEn ? `Term ${sem}` : `Semester ${sem}` }
+          { label: 'Semester', value: formatUTSemesterDisplay(sem) }
         );
 
         const courses = (await getCourses(userId)) as any[];
@@ -150,7 +151,7 @@ const Downloads = () => {
 
         const bodyRows: any[] = semCourses.map((c, idx) => [
           String(idx + 1),
-          isEn ? `T-${c.semester || sem}` : `Smt ${c.semester || sem}`,
+          isEn ? `Sem ${c.semester || sem}` : `Smt ${c.semester || sem}`,
           (c.code || '-').toUpperCase(),
           translateCourseName(c.name || '-', targetLang),
           String(c.sks || 0),
@@ -164,7 +165,7 @@ const Downloads = () => {
           '',
           '',
           isEn
-            ? `Total Term ${sem} Study Load (${semCourses.length} Modules)`
+            ? `Total Study Load — Semester ${sem} (${semCourses.length} Courses)`
             : `Total Beban Studi Semester ${sem} (${semCourses.length} Matkul)`,
           String(totalSks),
           '',
@@ -174,15 +175,15 @@ const Downloads = () => {
         runUTAutoTable(doc, {
           startY: cardEndY + 6,
           head: isEn
-            ? [['No', 'Term', 'Code', 'Course Title', 'SKS', 'Type', 'Lecturer / Tutor']]
+            ? [['No', 'Sem', 'Code', 'Course Title', 'Credits', 'Type', 'Lecturer / Tutor']]
             : [['No', 'Smt', 'Kode MK', 'Nama Mata Kuliah', 'SKS', 'Jenis', 'Dosen Pengampu']],
           body: bodyRows,
           columnStyles: {
             0: { halign: 'center', cellWidth: 10 },
             1: { halign: 'center', cellWidth: 14 },
             2: { halign: 'center', cellWidth: 24 },
-            3: { halign: 'left', cellWidth: 65 },
-            4: { halign: 'center', cellWidth: 13 },
+            3: { halign: 'left', cellWidth: 62 },
+            4: { halign: 'center', cellWidth: 16 },
             5: { halign: 'center', cellWidth: 18 },
             6: { halign: 'left', cellWidth: 38 },
           },
@@ -206,8 +207,8 @@ const Downloads = () => {
         if (semCourses.length === 0) {
           const cardEndY = renderDocBannerAndCard(
             isEn ? 'ONLINE TUTORIAL EVALUATION REPORT' : 'LAPORAN EVALUASI TUTON & TMK',
-            isEn ? `Term ${sem} Evaluation Recap` : `Rekapitulasi Evaluasi Semester ${sem}`,
-            { label: isEn ? 'Term' : 'Semester', value: isEn ? `Term ${sem}` : `Semester ${sem}` }
+            isEn ? `Semester ${sem} Evaluation Summary` : `Rekapitulasi Evaluasi Semester ${sem}`,
+            { label: 'Semester', value: formatUTSemesterDisplay(sem) }
           );
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(11);
@@ -231,10 +232,10 @@ const Downloads = () => {
             const cardEndY = renderDocBannerAndCard(
               isEn ? 'ONLINE TUTORIAL EVALUATION REPORT' : 'LAPORAN EVALUASI TUTON & TMK',
               isEn
-                ? `Term ${sem} — ${courseTitleTranslated} (${course.code})`
+                ? `Semester ${sem} — ${courseTitleTranslated} (${course.code})`
                 : `Semester ${sem} — ${courseTitleTranslated} (${course.code})`,
               {
-                label: isEn ? 'Course Mod.' : 'Mata Kuliah',
+                label: isEn ? 'Course' : 'Mata Kuliah',
                 value: `${(course.code || '-').toUpperCase()} (${isBPro ? 'BPro' : 'Non-BPro'})`,
               }
             );
@@ -332,7 +333,7 @@ const Downloads = () => {
             doc.setTextColor(...UT_COLORS.navy);
             doc.text(
               isEn
-                ? `Course Module: ${courseTitleTranslated} (${course.code}) — Term ${sem}`
+                ? `Course: ${courseTitleTranslated} (${course.code}) — Semester ${sem}`
                 : `Mata Kuliah: ${courseTitleTranslated} (${course.code}) — Semester ${sem}`,
               14,
               headingY
@@ -357,7 +358,7 @@ const Downloads = () => {
             bodyRows.push([
               {
                 content: isEn
-                  ? 'Final Accumulated Module Mark (Contribution Total)'
+                  ? 'Final Accumulated Course Score'
                   : 'Akumulasi Nilai Akhir Mata Kuliah',
                 colSpan: 4,
                 styles: { halign: 'left' },
@@ -368,7 +369,7 @@ const Downloads = () => {
             runUTAutoTable(doc, {
               startY: headingY + 3.5,
               head: isEn
-                ? [['Session', 'Attendance (20%)', 'Tuton (30%)', isBPro ? 'TMK (100%)' : 'TMK (50%)', 'Session Mark']]
+                ? [['Session', 'Attendance (20%)', 'Tuton (30%)', isBPro ? 'TMK (100%)' : 'TMK (50%)', 'Weighted Score']]
                 : [['Pertemuan', 'Kehadiran (20%)', 'Tuton (30%)', isBPro ? 'TMK (100%)' : 'TMK (50%)', 'Nilai Sesi']],
               body: bodyRows,
               columnStyles: {
@@ -413,9 +414,9 @@ const Downloads = () => {
             ? 'FINAL EXAMINATION TIMETABLE & RESULTS (UAS)'
             : 'JADWAL & HASIL UJIAN AKHIR SEMESTER (UAS)',
           isEn
-            ? `Exam Schedule and Score Recap — Term ${sem}`
+            ? `Exam Schedule & Results — Semester ${sem}`
             : `Rekapitulasi Jadwal & Capaian Hasil Ujian Semester ${sem}`,
-          { label: isEn ? 'Term' : 'Semester', value: isEn ? `Term ${sem}` : `Semester ${sem}` }
+          { label: 'Semester', value: formatUTSemesterDisplay(sem) }
         );
 
         const allUas = ((await getUasSchedules(userId)) as any[]) || [];
@@ -435,7 +436,7 @@ const Downloads = () => {
           return [
             String(i + 1),
             u.date || '-',
-            isEn ? (u.session || '-').replace('Sesi', 'Ses') : u.session || '-',
+            isEn ? (u.session || '-').replace('Sesi', 'Ses.') : u.session || '-',
             u.time || '-',
             u.location || '-',
             (u.courseCode || '-').toUpperCase(),
@@ -449,7 +450,7 @@ const Downloads = () => {
         const summaryRowIdx = bodyRows.length;
         bodyRows.push([
           {
-            content: isEn ? `Total Examined Modules: ${semUas.length}` : `Total Mata Kuliah Ujian: ${semUas.length}`,
+            content: isEn ? `Total Examined Courses: ${semUas.length}` : `Total Mata Kuliah Ujian: ${semUas.length}`,
             colSpan: 7,
             styles: { halign: 'left' },
           },
@@ -460,7 +461,7 @@ const Downloads = () => {
         runUTAutoTable(doc, {
           startY: cardEndY + 6,
           head: isEn
-            ? [['No', 'Date', 'Ses', 'Time', 'Venue', 'Code', 'Course Title', 'Qs', 'Result']]
+            ? [['No', 'Date', 'Ses.', 'Time', 'Venue', 'Code', 'Course Title', 'Qs', 'Result']]
             : [['No', 'Tanggal', 'Sesi', 'Waktu', 'Lokasi', 'Kode MK', 'Nama Mata Kuliah', 'Soal', 'Hasil']],
           body: bodyRows,
           headStyles: { fontSize: 7.8 },
@@ -486,9 +487,9 @@ const Downloads = () => {
       } else if (type === 'ARSIP_04') {
         // 4. Kartu Hasil Studi (KHS)
         const cardEndY = renderDocBannerAndCard(
-          isEn ? 'ACADEMIC GRADE CARD (KHS)' : 'KARTU HASIL STUDI (KHS)',
-          isEn ? `Term ${sem} Academic Performance Summary` : `Rekapitulasi Hasil Studi Semester ${sem}`,
-          { label: isEn ? 'Term' : 'Semester', value: isEn ? `Term ${sem}` : `Semester ${sem}` }
+          isEn ? 'SEMESTER GRADE REPORT (KHS)' : 'KARTU HASIL STUDI (KHS)',
+          isEn ? `Semester ${sem} Academic Performance Summary` : `Rekapitulasi Hasil Studi Semester ${sem}`,
+          { label: 'Semester', value: formatUTSemesterDisplay(sem) }
         );
 
         const courses = ((await getCourses(userId)) as any[]) || [];
@@ -531,42 +532,42 @@ const Downloads = () => {
         runUTAutoTable(doc, {
           startY: cardEndY + 6,
           head: isEn
-            ? [['No', 'Code', 'Course Title', 'SKS', 'Grade', 'Point', 'Quality']]
+            ? [['No', 'Code', 'Course Title', 'Credits', 'Grade', 'Grade Pt', 'Quality Pts']]
             : [['No', 'Kode MK', 'Nama Mata Kuliah', 'SKS', 'Nilai', 'Bobot', 'Mutu']],
           body: bodyRows,
           columnStyles: {
             0: { halign: 'center', cellWidth: 11 },
             1: { halign: 'center', cellWidth: 24 },
-            2: { halign: 'left', cellWidth: 81 },
-            3: { halign: 'center', cellWidth: 14 },
+            2: { halign: 'left', cellWidth: 75 },
+            3: { halign: 'center', cellWidth: 16 },
             4: { halign: 'center', cellWidth: 16, fontStyle: 'bold' },
-            5: { halign: 'right', cellWidth: 18 },
-            6: { halign: 'right', cellWidth: 18 },
+            5: { halign: 'right', cellWidth: 20 },
+            6: { halign: 'right', cellWidth: 20 },
           },
         });
 
         const tableEndY = (doc as any).lastAutoTable?.finalY || cardEndY + 40;
         const stripEndY = drawUTSummaryStrip(doc, tableEndY + 5, [
           {
-            label: isEn ? 'TOTAL CREDITS (TERM / CUM)' : 'TOTAL SKS (SMT / KUM)',
-            value: `${totalSksSem} / ${totalSksKum} SKS`,
+            label: isEn ? 'TOTAL CREDITS (SEM / CUM)' : 'TOTAL SKS (SMT / KUM)',
+            value: `${totalSksSem} / ${totalSksKum} ${isEn ? 'Credits' : 'SKS'}`,
             size: 'normal',
             weightRatio: 1.05,
           },
           {
-            label: isEn ? 'QUALITY PTS (TERM / CUM)' : 'TOTAL MUTU (SMT / KUM)',
+            label: isEn ? 'QUALITY POINTS (SEM / CUM)' : 'TOTAL MUTU (SMT / KUM)',
             value: `${totalMutuSem.toFixed(2)} / ${totalMutuKum.toFixed(2)}`,
             size: 'normal',
             weightRatio: 1.15,
           },
           {
-            label: isEn ? `TERM ${sem} GPA (IPS)` : `IPS SEMESTER ${sem}`,
+            label: isEn ? `SEMESTER ${sem} GPA (IPS)` : `IPS SEMESTER ${sem}`,
             value: ipSem.toFixed(2),
             size: 'medium',
             weightRatio: 0.9,
           },
           {
-            label: isEn ? 'CUMULATIVE GPA (IPK)' : 'IP KUMULATIF (IPK)',
+            label: isEn ? 'CUMULATIVE GPA (CGPA)' : 'IP KUMULATIF (IPK)',
             value: ipk.toFixed(2),
             size: 'large',
             highlight: true,
@@ -589,7 +590,7 @@ const Downloads = () => {
           : targetCategory;
 
         const cardEndY = renderDocBannerAndCard(
-          isEn ? 'ACADEMIC SUBJECT FIELD MAP' : 'PETA BIDANG ILMU AKADEMIK',
+          isEn ? 'ACADEMIC SUBJECT MAP' : 'PETA BIDANG ILMU AKADEMIK',
           isAllBidang
             ? isEn
               ? 'Comprehensive Summary Across All Subject Fields'
@@ -597,7 +598,7 @@ const Downloads = () => {
             : isEn
             ? `Subject Field: ${displayField}`
             : `Bidang Ilmu: ${displayField}`,
-          { label: isEn ? 'Filter' : 'Kategori', value: displayField }
+          { label: isEn ? 'Category' : 'Kategori', value: displayField }
         );
 
         const itemsToPrint = rawSubjectMaps
@@ -620,7 +621,7 @@ const Downloads = () => {
 
           return [
             String(index + 1),
-            isEn ? `T-${item.semester || 1}` : `Smt ${item.semester || 1}`,
+            isEn ? `Sem ${item.semester || 1}` : `Smt ${item.semester || 1}`,
             (item.courseCode || '-').toUpperCase(),
             translateCourseName(item.courseName || '-', targetLang),
             String(sksNum),
@@ -663,26 +664,26 @@ const Downloads = () => {
           '',
           '',
           pdfTotalMutu.toFixed(2),
-          `${itemsToPrint.length} ${isEn ? 'Mod.' : 'MK'}`,
+          `${itemsToPrint.length} ${isEn ? 'Courses' : 'MK'}`,
         ]);
 
         runUTAutoTable(doc, {
           startY: cardEndY + 6,
           head: isEn
-            ? [['No', 'Term', 'Code', 'Course Title', 'SKS', 'Grade', 'Point', 'Quality', 'Status']]
+            ? [['No', 'Sem', 'Code', 'Course Title', 'Credits', 'Grade', 'Grade Pt', 'Quality Pts', 'Status']]
             : [['No', 'Smt', 'Kode MK', 'Nama Mata Kuliah', 'SKS', 'Nilai', 'Bobot', 'Mutu', 'Ket']],
           body: bodyRows,
-          headStyles: { fontSize: 8 },
+          headStyles: { fontSize: 7.8 },
           bodyStyles: { fontSize: 7.8, cellPadding: { top: 2.3, bottom: 2.3, left: 2, right: 2 } },
           columnStyles: {
             0: { halign: 'center', cellWidth: 9 },
-            1: { halign: 'center', cellWidth: 14 },
-            2: { halign: 'center', cellWidth: 22 },
-            3: { halign: 'left', cellWidth: 68 },
-            4: { halign: 'center', cellWidth: 12 },
+            1: { halign: 'center', cellWidth: 13 },
+            2: { halign: 'center', cellWidth: 21 },
+            3: { halign: 'left', cellWidth: 64 },
+            4: { halign: 'center', cellWidth: 14 },
             5: { halign: 'center', cellWidth: 13, fontStyle: 'bold' },
-            6: { halign: 'right', cellWidth: 14 },
-            7: { halign: 'right', cellWidth: 15 },
+            6: { halign: 'right', cellWidth: 15 },
+            7: { halign: 'right', cellWidth: 18 },
             8: { halign: 'center', cellWidth: 15 },
           },
           didParseCell: (data) => {
@@ -697,7 +698,7 @@ const Downloads = () => {
         const stripEndY = drawUTSummaryStrip(doc, tableEndY + 5, [
           {
             label: isEn ? 'FIELD CREDITS' : 'TOTAL SKS BIDANG',
-            value: `${pdfTotalSKS} SKS (${itemsToPrint.length} ${isEn ? 'Courses' : 'MK'})`,
+            value: `${pdfTotalSKS} ${isEn ? 'Credits' : 'SKS'} (${itemsToPrint.length} ${isEn ? 'Courses' : 'MK'})`,
           },
           {
             label: isEn ? 'FIELD QUALITY POINTS' : 'TOTAL MUTU BIDANG',
@@ -706,7 +707,7 @@ const Downloads = () => {
           {
             label: isAllBidang
               ? isEn
-                ? 'OVERALL MAP GPA'
+                ? 'OVERALL SUBJECT MAP GPA'
                 : 'IP KUMULATIF PETA'
               : isEn
               ? 'SUBJECT FIELD GPA'
@@ -750,7 +751,9 @@ const Downloads = () => {
             : 'Rekapitulasi Hasil Studi Kumulatif Seluruh Semester',
           {
             label: isEn ? 'Scope' : 'Cakupan',
-            value: isEn ? `All Terms (Up to Term ${maxSem})` : `Semua Semester (s.d. Smt ${maxSem})`,
+            value: isEn
+              ? `Up to ${formatUTSemesterDisplay(maxSem)}`
+              : `s.d. ${formatUTSemesterDisplay(maxSem)}`,
           }
         );
 
@@ -760,7 +763,7 @@ const Downloads = () => {
 
         const bodyRows: any[] = allGrades.map((g, idx) => [
           String(idx + 1),
-          isEn ? `T-${g.semester || '-'}` : `Smt ${g.semester || '-'}`,
+          isEn ? `Sem ${g.semester || '-'}` : `Smt ${g.semester || '-'}`,
           (g.courseCode || g.code || '-').toUpperCase(),
           translateCourseName(g.courseName || g.name || '-', targetLang),
           String(g.sks || 0),
@@ -776,32 +779,32 @@ const Downloads = () => {
           '',
           '',
           isEn
-            ? `Cumulative Total  (CGPA: ${ipk.toFixed(2)})`
-            : `Total Kumulatif  (IPK: ${ipk.toFixed(2)})`,
+            ? `Cumulative Total (CGPA: ${ipk.toFixed(2)})`
+            : `Total Kumulatif (IPK: ${ipk.toFixed(2)})`,
           String(totalSksKum),
           '',
           '',
           totalMutuKum.toFixed(2),
-          `${allGrades.length} ${isEn ? 'Mod.' : 'MK'}`,
+          `${allGrades.length} ${isEn ? 'Courses' : 'MK'}`,
         ]);
 
         runUTAutoTable(doc, {
           startY: cardEndY + 6,
           head: isEn
-            ? [['No', 'Term', 'Code', 'Course Title', 'SKS', 'Grade', 'Point', 'Quality', 'Status']]
+            ? [['No', 'Sem', 'Code', 'Course Title', 'Credits', 'Grade', 'Grade Pt', 'Quality Pts', 'Status']]
             : [['No', 'Smt', 'Kode MK', 'Nama Mata Kuliah', 'SKS', 'Nilai', 'Bobot', 'Mutu', 'Ket']],
           body: bodyRows,
-          headStyles: { fontSize: 8 },
+          headStyles: { fontSize: 7.8 },
           bodyStyles: { fontSize: 7.8, cellPadding: { top: 2.3, bottom: 2.3, left: 2, right: 2 } },
           columnStyles: {
             0: { halign: 'center', cellWidth: 9 },
-            1: { halign: 'center', cellWidth: 14 },
-            2: { halign: 'center', cellWidth: 22 },
-            3: { halign: 'left', cellWidth: 68 },
-            4: { halign: 'center', cellWidth: 12 },
+            1: { halign: 'center', cellWidth: 13 },
+            2: { halign: 'center', cellWidth: 21 },
+            3: { halign: 'left', cellWidth: 64 },
+            4: { halign: 'center', cellWidth: 14 },
             5: { halign: 'center', cellWidth: 13, fontStyle: 'bold' },
-            6: { halign: 'right', cellWidth: 14 },
-            7: { halign: 'right', cellWidth: 15 },
+            6: { halign: 'right', cellWidth: 15 },
+            7: { halign: 'right', cellWidth: 18 },
             8: { halign: 'center', cellWidth: 15 },
           },
           didParseCell: (data) => {
@@ -816,7 +819,7 @@ const Downloads = () => {
         const stripEndY = drawUTSummaryStrip(doc, tableEndY + 5, [
           {
             label: isEn ? 'CUMULATIVE CREDITS' : 'TOTAL SKS KUMULATIF',
-            value: `${totalSksKum} SKS`,
+            value: `${totalSksKum} ${isEn ? 'Credits' : 'SKS'}`,
           },
           {
             label: isEn ? 'TOTAL QUALITY POINTS' : 'TOTAL MUTU KUMULATIF',
@@ -827,7 +830,7 @@ const Downloads = () => {
             value: translatePredikat(ipk, targetLang),
           },
           {
-            label: isEn ? 'CUMULATIVE GPA (IPK)' : 'IP KUMULATIF (IPK)',
+            label: isEn ? 'CUMULATIVE GPA (CGPA)' : 'IP KUMULATIF (IPK)',
             value: ipk.toFixed(2),
             highlight: true,
           },
@@ -868,7 +871,7 @@ const Downloads = () => {
   const archiveItems = [
     { 
       icon: BookOpen, 
-      title: language === 'en' ? 'Curriculum Structure' : 'Daftar Kurikulum', 
+      title: language === 'en' ? 'Academic Curriculum' : 'Daftar Kurikulum', 
       cat: 'ARSIP_01', 
       accent: 'text-studelle-emerald', 
       semesters: [1,2,3,4,5,6,7,8] 
@@ -882,14 +885,14 @@ const Downloads = () => {
     },
     { 
       icon: CalendarCheck, 
-      title: language === 'en' ? 'Exam Schedule & Results' : 'Jadwal & Hasil UAS', 
+      title: language === 'en' ? 'Examination Timetable & Results' : 'Jadwal & Hasil UAS', 
       cat: 'ARSIP_03', 
       accent: 'text-amber-600', 
       semesters: [1,2,3,4,5,6,7,8] 
     },
     { 
       icon: FileSpreadsheet, 
-      title: language === 'en' ? 'Semester Grade Report' : 'Kartu Hasil Studi', 
+      title: language === 'en' ? 'Semester Grade Report (KHS)' : 'Kartu Hasil Studi', 
       cat: 'ARSIP_04', 
       accent: 'text-studelle-gold', 
       semesters: [1,2,3,4,5,6,7,8] 
@@ -922,7 +925,7 @@ const Downloads = () => {
             </h2>
             <p className="text-xs font-medium tracking-wider text-white/60 mt-1">
               {language === 'en' 
-                ? "Official MyUT Document Generation System with Authenticated Digital Watermark" 
+                ? "Official MyUT Document Generation System with Digital Verification" 
                 : "Sistem Generasi Dokumen Resmi MyUT Website dengan Enkripsi Digital"}
             </p>
          </div>
@@ -977,7 +980,7 @@ const Downloads = () => {
                   ) : (
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold text-studelle-emerald/60 tracking-wider uppercase">
-                        {language === 'en' ? 'Select Term' : 'Pilih Periode'}
+                        {language === 'en' ? 'Select Semester' : 'Pilih Periode'}
                       </label>
                       <div className="relative">
                         <select 
@@ -987,7 +990,7 @@ const Downloads = () => {
                         >
                           {item.semesters.map(i => (
                             <option key={i} value={i} className="bg-white text-slate-900 font-medium">
-                              {language === 'en' ? `Term ${i}` : `Semester ${i}`}
+                              {`Semester ${i}`}
                             </option>
                           ))}
                         </select>
@@ -1049,7 +1052,7 @@ const Downloads = () => {
                       <>
                         <Download size={18} />
                         <span>
-                          {currentDocLang === 'en' ? 'Download PDF (British EN)' : 'Unduh Dokumen PDF (ID)'}
+                          {currentDocLang === 'en' ? 'Download PDF (British English)' : 'Unduh Dokumen PDF (ID)'}
                         </span>
                       </>
                     )}
@@ -1071,15 +1074,15 @@ const Downloads = () => {
             </h4>
             <p className="text-xs font-serif text-studelle-emerald/60 max-w-3xl leading-relaxed">
               {language === 'en' 
-                ? "All documents generated automatically by the MyUT system feature verified digital authenticity markers to guarantee official academic integrity."
-                : "Seluruh berkas yang dihasilkan otomatis oleh sistem MyUT Website tersemat tanda tangan digital (e-Sign) terverifikasi untuk menjamin otentisitas dokumen akademik anda."}
+                ? "All documents generated automatically by the MyUT system include verified digital authenticity markers to safeguard your official academic records."
+                : "Seluruh berkas yang dihasilkan otomatis oleh sistem MyUT tersemat tanda tangan digital (e-Sign) terverifikasi untuk menjamin keaslian dokumen akademik anda."}
             </p>
          </div>
       </div>
 
       <footer className="pt-6 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20 uppercase">
-          MyUT Website — Personal Information Academic System (SIA) © 2026
+          MyUT — {language === 'en' ? 'Academic Information System (SIA)' : 'Sistem Informasi Akademik (SIA)'} © 2026
         </p>
       </footer>
     </div>

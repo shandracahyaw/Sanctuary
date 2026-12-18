@@ -13,6 +13,7 @@ import {
   finalizeUTPdfChrome,
   formatFacultyDisplay,
   formatStudyProgramDisplay,
+  formatUTSemesterDisplay,
   formatUTSignatureDate,
   prepareUTPdfAssets,
   runUTAutoTable,
@@ -198,12 +199,12 @@ const Uas = () => {
       );
 
       drawUTHeader(doc, {
-        universityTitle: isEn ? 'INDONESIA OPEN UNIVERSITY' : 'UNIVERSITAS TERBUKA',
+        universityTitle: isEn ? 'CYBER UNIVERSITY OF INDONESIA' : 'UNIVERSITAS TERBUKA',
         docTitle: isEn
           ? 'FINAL EXAMINATION TIMETABLE & RESULTS (UAS)'
           : 'JADWAL & HASIL UJIAN AKHIR SEMESTER (UAS)',
         subtitle: isEn
-          ? `Exam Schedule and Score Recap — Term ${activeSem}`
+          ? `Examination Timetable & Score Summary — Semester ${activeSem}`
           : `Rekapitulasi Jadwal & Capaian Hasil Ujian Semester ${activeSem}`,
         programSubtitle: isEn
           ? 'Non-Face-to-Face Semester Package Programme (SIPAS NON-TTM)'
@@ -226,8 +227,8 @@ const Uas = () => {
             label: isEn ? 'Faculty' : 'Fakultas',
             value: formatFacultyDisplay(profile?.faculty, isEn),
           },
-          { label: isEn ? 'Regional Off.' : 'UT Daerah', value: 'UT Makassar' },
-          { label: isEn ? 'Term' : 'Semester', value: isEn ? `Term ${activeSem}` : `Semester ${activeSem}` },
+          { label: isEn ? 'Regional Ctr.' : 'UT Daerah', value: 'UT Makassar' },
+          { label: 'Semester', value: formatUTSemesterDisplay(activeSem) },
         ],
         44,
         photoDataUrl
@@ -244,7 +245,7 @@ const Uas = () => {
         sumPct += percentage;
 
         const sessionLabel = isEn
-          ? (item.session || '-').replace('Sesi', 'Ses')
+          ? (item.session || '-').replace('Sesi', 'Ses.')
           : item.session || '-';
         const translatedName = isEn
           ? translateCourseName(item.courseName || '', 'en') || item.courseName
@@ -268,7 +269,7 @@ const Uas = () => {
       bodyRows.push([
         {
           content: isEn
-            ? `Total Examined Modules: ${currentSchedules.length}`
+            ? `Total Examined Courses: ${currentSchedules.length}`
             : `Total Mata Kuliah Ujian: ${currentSchedules.length}`,
           colSpan: 7,
           styles: { halign: 'left' },
@@ -278,7 +279,7 @@ const Uas = () => {
       ]);
 
       const tableHeaders = isEn
-        ? [['No', 'Date', 'Ses', 'Time', 'Venue', 'Code', 'Course Title', 'Qs', 'Result']]
+        ? [['No', 'Date', 'Ses.', 'Time', 'Venue', 'Code', 'Course Title', 'Qs', 'Result']]
         : [['No', 'Tanggal', 'Sesi', 'Waktu', 'Lokasi', 'Kode MK', 'Nama Mata Kuliah', 'Soal', 'Hasil']];
 
       runUTAutoTable(doc, {
@@ -307,7 +308,7 @@ const Uas = () => {
       drawUTSignature(doc, {
         city: 'Makassar',
         dateStr: formatUTSignatureDate(isEn),
-        roleLabel: isEn ? 'Undergraduate Student,' : 'Mahasiswa,',
+        roleLabel: isEn ? 'Student,' : 'Mahasiswa,',
         name: studentName,
         nim: profile?.nim || '-',
         startY: tableEndY + 14,
@@ -357,12 +358,12 @@ const Uas = () => {
           <div>
             <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">
               {editingId 
-                ? (isEn ? 'Edit Examination Schedule & Results' : 'Edit Schedule & Hasil UAS') 
-                : (isEn ? 'Add Examination Schedule & Results' : 'Tambah Schedule & Hasil UAS')}
+                ? (isEn ? 'Edit Examination Schedule & Results' : 'Edit Jadwal & Hasil UAS') 
+                : (isEn ? 'Add Examination Schedule & Results' : 'Tambah Jadwal & Hasil UAS')}
             </h3>
             <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
               {isEn 
-                ? `Term ${activeSem} — Input examination details and correct answer tally`
+                ? `Semester ${activeSem} — Enter examination details and correct answers`
                 : `Khusus Semester ${activeSem} — Input detail ujian dan perolehan jawaban benar`}
             </p>
           </div>
@@ -431,7 +432,7 @@ const Uas = () => {
           {/* Pilih Matakuliah dari System Courses */}
           <div className="space-y-1.5 sm:col-span-2 lg:col-span-2">
             <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
-              {isEn ? `Select Course Module (Term ${activeSem})` : `Pilih Matakuliah (Sistem Smt ${activeSem})`}
+              {isEn ? `Select Course (Semester ${activeSem})` : `Pilih Matakuliah (Sistem Smt ${activeSem})`}
             </label>
             <div className="relative">
               <select
@@ -441,8 +442,8 @@ const Uas = () => {
               >
                 <option value="" className="bg-white text-slate-900 font-medium">
                   {availableSemesterCourses.length > 0
-                    ? (isEn ? `-- Select Registered Course (Term ${activeSem}) --` : `-- Pilih Matakuliah Terdaftar (Smt ${activeSem}) --`)
-                    : (isEn ? `-- No Registered Courses in Term ${activeSem} --` : `-- Belum Ada Matakuliah Terinput di Smt ${activeSem} --`)}
+                    ? (isEn ? `-- Select Registered Course (Semester ${activeSem}) --` : `-- Pilih Matakuliah Terdaftar (Smt ${activeSem}) --`)
+                    : (isEn ? `-- No Registered Courses in Semester ${activeSem} --` : `-- Belum Ada Matakuliah Terinput di Smt ${activeSem} --`)}
                 </option>
                 {availableSemesterCourses.map((c) => (
                   <option key={c.code} value={c.code} className="bg-white text-slate-900 font-medium">
@@ -450,7 +451,7 @@ const Uas = () => {
                   </option>
                 ))}
                 <option value="MANUAL" className="bg-white text-slate-900 font-bold text-studelle-accent">
-                  {isEn ? '+ Manually Enter Course Code & Title' : '+ Input Manual Kode & Nama Matakuliah'}
+                  {isEn ? '+ Enter Course Code & Title Manually' : '+ Input Manual Kode & Nama Matakuliah'}
                 </option>
               </select>
               <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-studelle-emerald pointer-events-none" size={16} />
@@ -466,7 +467,7 @@ const Uas = () => {
               type="text"
               value={formData.courseCode}
               onChange={(e) => setFormData({ ...formData, courseCode: e.target.value })}
-              placeholder="Contoh: EKMA4116"
+              placeholder={isEn ? "e.g. EKMA4116" : "Contoh: EKMA4116"}
               readOnly={selectedCourseOption !== '' && selectedCourseOption !== 'MANUAL'}
               className={cn(
                 "studelle-input text-xs py-2 w-full font-mono uppercase",
@@ -567,10 +568,10 @@ const Uas = () => {
             </div>
             <div>
               <h3 className="text-xl font-serif font-bold text-studelle-emerald leading-none">
-                {isEn ? `Exam Schedule Term ${activeSem}` : `Jadwal UAS Semester ${activeSem}`}
+                {isEn ? `Examination Timetable — Semester ${activeSem}` : `Jadwal UAS Semester ${activeSem}`}
               </h3>
               <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
-                {isEn ? 'List of Examined Course Modules & Obtained Scores' : 'Daftar Matakuliah & Perolehan Nilai Hasil Ujian'}
+                {isEn ? 'Examined Courses & Score Summary' : 'Daftar Matakuliah & Perolehan Nilai Hasil Ujian'}
               </p>
             </div>
           </div>
@@ -580,14 +581,14 @@ const Uas = () => {
               onClick={handleDownloadPDF}
               disabled={currentSchedules.length === 0}
               className="bg-[#002347] hover:bg-[#001933] text-white font-bold py-2 px-3.5 rounded-xl text-xs flex items-center gap-2 transition-all cursor-pointer shadow-md disabled:opacity-40"
-              title={isEn ? "Print Exam Timetable PDF" : "Cetak PDF UAS Semester Ini"}
+              title={isEn ? "Print Examination Timetable PDF" : "Cetak PDF UAS Semester Ini"}
             >
               <Printer size={14} />
               <span>{isEn ? 'Print PDF' : 'Cetak PDF'}</span>
             </button>
 
             <div className="bg-studelle-emerald text-white px-3 py-2 rounded-xl text-xs font-bold tracking-wider">
-              {currentSchedules.length} {isEn ? 'Exam Modules' : 'Matkul Ujian'}
+              {currentSchedules.length} {isEn ? 'Exams' : 'Matkul Ujian'}
             </div>
           </div>
         </div>
@@ -601,7 +602,7 @@ const Uas = () => {
                 <th className="px-4 py-3 text-center">{isEn ? 'TIME' : 'WAKTU'}</th>
                 <th className="px-4 py-3">{isEn ? 'VENUE' : 'LOKASI'}</th>
                 <th className="px-4 py-3">{isEn ? 'CODE' : 'KODE MK'}</th>
-                <th className="px-4 py-3">{isEn ? 'COURSE MODULE' : 'MATAKULIAH'}</th>
+                <th className="px-4 py-3">{isEn ? 'COURSE TITLE' : 'MATAKULIAH'}</th>
                 <th className="px-4 py-3 text-center">{isEn ? 'QUESTIONS' : 'JUMLAH SOAL'}</th>
                 <th className="px-4 py-3 text-center">{isEn ? 'RESULT' : 'HASIL'}</th>
                 <th className="px-4 py-3 text-right">{isEn ? 'ACTIONS' : 'AKSI'}</th>
@@ -688,7 +689,7 @@ const Uas = () => {
                     </div>
                     <p className="text-xs font-serif font-medium text-studelle-emerald/60">
                       {isEn 
-                        ? `No examination schedules or results recorded for Term ${activeSem}.`
+                        ? `No examination schedules or results recorded for Semester ${activeSem}.`
                         : `Belum ada jadwal & hasil UAS terdaftar di Semester ${activeSem}.`}
                     </p>
                   </td>
@@ -701,7 +702,7 @@ const Uas = () => {
 
       <footer className="pt-6 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20 uppercase">
-          MyUT Website — Personal Information Academic System (SIA) © 2026
+          MyUT — {isEn ? 'Academic Information System (SIA)' : 'Sistem Informasi Akademik (SIA)'} © 2026
         </p>
       </footer>
     </div>

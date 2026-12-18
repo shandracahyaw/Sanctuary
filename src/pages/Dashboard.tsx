@@ -1,11 +1,27 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { TrendingUp, Star, CircleCheck, Heart, Award, BookOpen, BarChart2, ChevronDown } from 'lucide-react';
+import { TrendingUp, Star, CircleCheck, Heart, Award, BookOpen, BarChart2, ChevronDown, Printer, Loader2 } from 'lucide-react';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useLanguage } from '@/src/contexts/LanguageContext';
 import { PageHeader } from '@/src/components/ui/PageHeader';
+import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { subscribeCourses, subscribeGrades, getEvaluations } from '@/src/services/firestoreService';
 import { cn, resolveProfilePhotoUrl } from '@/src/lib/utils';
+import jsPDF from 'jspdf';
+import {
+  UT_COLORS,
+  drawUTHeader,
+  drawUTIdentityCard,
+  drawUTSummaryStrip,
+  drawUTSignature,
+  finalizeUTPdfChrome,
+  formatFacultyDisplay,
+  formatStudyProgramDisplay,
+  formatUTSignatureDate,
+  prepareUTPdfAssets,
+  runUTAutoTable,
+  styleUTSummaryRowCell,
+} from '@/src/lib/utPdfTemplate';
 import { 
   ResponsiveContainer, 
   ComposedChart, 
@@ -21,14 +37,39 @@ import {
 
 const ALL_GRADES = ['A', 'A-', 'B', 'B-', 'C', 'C-', 'D', 'E'];
 
+const GRADE_POINT_MAP: Record<string, number> = {
+  'A': 4.0,
+  'A-': 3.5,
+  'B': 3.0,
+  'B-': 2.5,
+  'C': 2.0,
+  'C-': 1.5,
+  'D': 1.0,
+  'E': 0.0,
+};
+
+const GRADE_DESC_MAP: Record<string, { id: string; en: string }> = {
+  'A': { id: 'Sangat Baik (Istimewa)', en: 'Excellent (4.00)' },
+  'A-': { id: 'Baik Sekali', en: 'Very Good (3.50)' },
+  'B': { id: 'Baik', en: 'Good (3.00)' },
+  'B-': { id: 'Cukup Baik', en: 'Above Average (2.50)' },
+  'C': { id: 'Cukup', en: 'Satisfactory (2.00)' },
+  'C-': { id: 'Kurang Baik', en: 'Marginal Pass (1.50)' },
+  'D': { id: 'Kurang', en: 'Minimum Pass (1.00)' },
+  'E': { id: 'Tidak Lulus', en: 'Fail (0.00)' },
+};
+
 const Dashboard = () => {
   const { user, userId, profile } = useAuth();
-  const { language, t, translateCourseName } = useLanguage();
+  const { language, translateCourseName, translateStatus } = useLanguage();
+  const isEn = language === 'en';
   const [courses, setCourses] = useState<any[]>([]);
   const [grades, setGrades] = useState<any[]>([]);
   const [evaluationsMap, setEvaluationsMap] = useState<Record<string, any[]>>({});
   const [selectedGrade, setSelectedGrade] = useState<string>('A');
+  const [pdfGradeOption, setPdfGradeOption] = useState<string>('A');
   const [selectedDonutSem, setSelectedDonutSem] = useState<number | null>(null);
+  const [downloadingGradePdf, setDownloadingGradePdf] = useState<boolean>(false);
 
   useEffect(() => {
     if (userId) {
@@ -252,6 +293,312 @@ const Dashboard = () => {
     return 'Selamat Malam';
   };
 
+  const getGradePointValue = (g: any) => {
+    if (g.point !== undefined && g.point !== null && g.point !== '') return Number(g.point);
+    return GRADE_POINT_MAP[g.letterGrade] ?? 0;
+  };
+
+  const handleDownloadGradeDistributionPDF = async (gradeScope: string = pdfGradeOption) => {
+    const isAll = gradeScope === 'ALL';
+    const targetItems = isAll
+      ? [...grades].sort((a, b) => {
+          const idxA = ALL_GRADES.indexOf(a.letterGrade);
+          const idxB = ALL_GRADES.indexOf(b.letterGrade);
+          const rankA = idxA === -1 ? 99 : idxA;
+          const rankB = idxB === -1 ? 99 : idxB;
+          if (rankA !== rankB) return rankA - rankB;
+          const semA = getGradeSemester(a);
+          const semB = getGradeSemester(b);
+          if (semA !== semB) return semA - semB;
+          return (a.courseCode || a.courseName || '').localeCompare(b.courseCode || b.courseName || '');
+        })
+      : grades
+          .filter((g) => g.letterGrade === gradeScope)
+          .sort((a, b) => {
+            const semA = getGradeSemester(a);
+            const semB = getGradeSemester(b);
+            if (semA !== semB) return semA - semB;
+            const codeA = (a.courseCode || a.courseName || '').toUpperCase();
+            const codeB = (b.courseCode || b.courseName || '').toUpperCase();
+            return codeA.localeCompare(codeB);
+          });
+
+    if (targetItems.length === 0) return;
+
+    setDownloadingGradePdf(true);
+    try {
+      const doc = new jsPDF();
+      const studentName = profile?.displayName || user?.displayName || '-';
+      const { logoDataUrl, photoDataUrl } = await prepareUTPdfAssets(
+        resolveProfilePhotoUrl(profile, user),
+        studentName
+      );
+
+      drawUTHeader(doc, {
+        universityTitle: isEn ? 'CYBER UNIVERSITY OF INDONESIA' : 'UNIVERSITAS TERBUKA',
+        docTitle: isEn ? 'GRADE DISTRIBUTION REPORT' : 'LAPORAN AKUMULASI JUMLAH GRADE',
+        subtitle: isAll
+          ? isEn
+            ? 'Distribution of Registered Course Grades (A to E)'
+            : 'Rekapitulasi Distribusi Perolehan Nilai Matakuliah (Grade A–E)'
+          : isEn
+          ? `Course Breakdown for Grade ${gradeScope}`
+          : `Daftar Matakuliah Perolehan Grade ${gradeScope}`,
+        programSubtitle: isEn
+          ? 'Non-Face-to-Face Semester Package Programme (SIPAS NON-TTM)'
+          : 'Program Sistem Paket Semester Non Tatap Muka (SIPAS NON-TTM)',
+        logoDataUrl,
+      });
+
+      const cardEndY = drawUTIdentityCard(
+        doc,
+        [
+          { label: isEn ? 'Student ID' : 'NIM', value: profile?.nim || '-' },
+          { label: isEn ? 'Name' : 'Nama', value: studentName },
+          {
+            label: isEn ? 'Study Prog.' : 'Program Studi',
+            value: formatStudyProgramDisplay(profile?.programStudy, isEn),
+          },
+        ],
+        [
+          {
+            label: isEn ? 'Faculty' : 'Fakultas',
+            value: formatFacultyDisplay(profile?.faculty, isEn),
+          },
+          { label: isEn ? 'Regional Ctr.' : 'UT Daerah', value: 'UT Makassar' },
+          {
+            label: isEn ? 'Scope' : 'Cakupan',
+            value: isAll
+              ? isEn
+                ? 'All Grades (A–E)'
+                : 'Semua Grade (A–E)'
+              : isEn
+              ? `Grade ${gradeScope} Only`
+              : `Khusus Grade ${gradeScope}`,
+          },
+        ],
+        44,
+        photoDataUrl
+      );
+
+      let cursorY = cardEndY + 6;
+
+      if (isAll) {
+        const totalRegistered = grades.length;
+        const summaryRows: any[] = ALL_GRADES.map((gradeKey) => {
+          const matched = grades.filter((item) => item.letterGrade === gradeKey);
+          const count = matched.length;
+          const sksSum = matched.reduce((sum, item) => sum + getGradeSks(item), 0);
+          const mutuSum = matched.reduce((sum, item) => sum + getGradeTotalPoint(item), 0);
+          const pct = totalRegistered > 0 ? ((count / totalRegistered) * 100).toFixed(1) : '0.0';
+
+          return [
+            gradeKey,
+            isEn ? GRADE_DESC_MAP[gradeKey].en : GRADE_DESC_MAP[gradeKey].id,
+            String(count),
+            String(sksSum),
+            mutuSum.toFixed(2),
+            `${pct}%`,
+          ];
+        });
+
+        const distSummaryRowIdx = summaryRows.length;
+        summaryRows.push([
+          isEn ? 'TOTAL' : 'TOTAL',
+          isEn ? 'All Registered Grades (A–E)' : 'Seluruh Grade Terdaftar (A–E)',
+          String(totalRegistered),
+          String(totalSksGraded),
+          totalMutuGraded.toFixed(2),
+          totalRegistered > 0 ? '100.0%' : '0.0%',
+        ]);
+
+        runUTAutoTable(doc, {
+          startY: cursorY,
+          head: isEn
+            ? [['Grade', 'Classification', 'Courses', 'Credits', 'Quality Pts', 'Share']]
+            : [['Grade', 'Keterangan Nilai', 'Jumlah MK', 'Total SKS', 'Total Mutu', 'Persentase']],
+          body: summaryRows,
+          headStyles: { fontSize: 8 },
+          bodyStyles: { fontSize: 7.9, cellPadding: { top: 2.2, bottom: 2.2, left: 2.2, right: 2.2 } },
+          columnStyles: {
+            0: { halign: 'center', cellWidth: 22, fontStyle: 'bold' },
+            1: { halign: 'left', cellWidth: 62 },
+            2: { halign: 'center', cellWidth: 24 },
+            3: { halign: 'center', cellWidth: 24 },
+            4: { halign: 'right', cellWidth: 26 },
+            5: { halign: 'center', cellWidth: 24 },
+          },
+          didParseCell: (data) => {
+            styleUTSummaryRowCell(data, distSummaryRowIdx);
+            if (data.section === 'body' && data.row.index === distSummaryRowIdx && data.column.index === 1) {
+              data.cell.styles.halign = 'left';
+            }
+          },
+        });
+
+        cursorY = ((doc as any).lastAutoTable?.finalY || cursorY + 45) + 7;
+      }
+
+      if (cursorY + 26 > 272) {
+        doc.addPage();
+        cursorY = 18;
+      }
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.2);
+      doc.setTextColor(...UT_COLORS.navy);
+      doc.text(
+        isAll
+          ? isEn
+            ? `Detailed Course Breakdown (${targetItems.length} Courses, Sorted by Grade A–E)`
+            : `Rincian Matakuliah per Grade (${targetItems.length} Matkul, Urutan Grade A–E)`
+          : isEn
+          ? `Course List for Grade ${gradeScope} (${targetItems.length} Courses)`
+          : `Daftar Matakuliah Grade ${gradeScope} (${targetItems.length} Matkul)`,
+        14,
+        cursorY
+      );
+
+      let targetSksTotal = 0;
+      let targetMutuTotal = 0;
+
+      const courseRows: any[] = targetItems.map((item, idx) => {
+        const semVal = getGradeSemester(item);
+        const sksVal = getGradeSks(item);
+        const ptVal = getGradePointValue(item);
+        const mutuVal = getGradeTotalPoint(item);
+        targetSksTotal += sksVal;
+        targetMutuTotal += mutuVal;
+
+        const displayCourse =
+          translateCourseName(item.courseName || '', language) || item.courseName || '-';
+
+        return [
+          String(idx + 1),
+          isEn ? `Sem ${semVal}` : `Smt ${semVal}`,
+          (item.courseCode || '-').toUpperCase(),
+          displayCourse,
+          String(sksVal),
+          item.letterGrade || '-',
+          ptVal.toFixed(2),
+          mutuVal.toFixed(2),
+        ];
+      });
+
+      const courseSummaryRowIdx = courseRows.length;
+      courseRows.push([
+        '',
+        '',
+        '',
+        isAll
+          ? isEn
+            ? `Total Registered Courses (CGPA: ${gpa})`
+            : `Total Seluruh Matakuliah (IPK: ${gpa})`
+          : isEn
+          ? `Total for Grade ${gradeScope} (${targetItems.length} Courses)`
+          : `Total Grade ${gradeScope} (${targetItems.length} Matkul)`,
+        String(targetSksTotal),
+        isAll ? '' : gradeScope,
+        '',
+        targetMutuTotal.toFixed(2),
+      ]);
+
+      runUTAutoTable(doc, {
+        startY: cursorY + 3.5,
+        head: isEn
+          ? [['No', 'Sem', 'Code', 'Course Title', 'Credits', 'Grade', 'Grade Pt', 'Quality Pts']]
+          : [['No', 'Smt', 'Kode MK', 'Nama Mata Kuliah', 'SKS', 'Nilai', 'Bobot', 'Mutu']],
+        body: courseRows,
+        headStyles: { fontSize: 7.9 },
+        bodyStyles: { fontSize: 7.8, cellPadding: { top: 2.3, bottom: 2.3, left: 2, right: 2 } },
+        columnStyles: {
+          0: { halign: 'center', cellWidth: 10 },
+          1: { halign: 'center', cellWidth: 14 },
+          2: { halign: 'center', cellWidth: 22 },
+          3: { halign: 'left', cellWidth: 72 },
+          4: { halign: 'center', cellWidth: 15 },
+          5: { halign: 'center', cellWidth: 14, fontStyle: 'bold' },
+          6: { halign: 'right', cellWidth: 17 },
+          7: { halign: 'right', cellWidth: 18 },
+        },
+        didParseCell: (data) => {
+          styleUTSummaryRowCell(data, courseSummaryRowIdx);
+          if (data.section === 'body' && data.row.index === courseSummaryRowIdx && data.column.index === 3) {
+            data.cell.styles.halign = 'left';
+          }
+        },
+      });
+
+      const tableEndY = (doc as any).lastAutoTable?.finalY || cursorY + 40;
+      const sharePct =
+        grades.length > 0 ? ((targetItems.length / grades.length) * 100).toFixed(1) : '0.0';
+
+      const stripEndY = drawUTSummaryStrip(
+        doc,
+        tableEndY + 5,
+        isAll
+          ? [
+              {
+                label: isEn ? 'TOTAL COURSES' : 'TOTAL MATAKULIAH',
+                value: `${targetItems.length} ${isEn ? 'Courses' : 'Matkul'}`,
+              },
+              {
+                label: isEn ? 'TOTAL CREDITS' : 'TOTAL SKS',
+                value: `${targetSksTotal} ${isEn ? 'Credits' : 'SKS'}`,
+              },
+              {
+                label: isEn ? 'TOTAL QUALITY POINTS' : 'TOTAL MUTU',
+                value: targetMutuTotal.toFixed(2),
+              },
+              {
+                label: isEn ? 'CUMULATIVE GPA (CGPA)' : 'IP KUMULATIF (IPK)',
+                value: gpa,
+                highlight: true,
+              },
+            ]
+          : [
+              {
+                label: isEn ? `GRADE ${gradeScope} COURSES` : `MATKUL GRADE ${gradeScope}`,
+                value: `${targetItems.length} / ${grades.length} (${sharePct}%)`,
+              },
+              {
+                label: isEn ? 'CREDITS EARNED' : 'TOTAL SKS GRADE',
+                value: `${targetSksTotal} ${isEn ? 'Credits' : 'SKS'}`,
+              },
+              {
+                label: isEn ? 'QUALITY POINTS' : 'TOTAL MUTU GRADE',
+                value: targetMutuTotal.toFixed(2),
+              },
+              {
+                label: isEn ? 'OVERALL CGPA' : 'IPK KESELURUHAN',
+                value: gpa,
+                highlight: true,
+              },
+            ]
+      );
+
+      drawUTSignature(doc, {
+        city: 'Makassar',
+        dateStr: formatUTSignatureDate(isEn),
+        roleLabel: isEn ? 'Student,' : 'Mahasiswa,',
+        name: studentName,
+        nim: profile?.nim || '-',
+        startY: stripEndY + 13,
+      });
+
+      finalizeUTPdfChrome(doc);
+
+      const filePrefix = isEn ? 'Grade_Distribution' : 'Akumulasi_Grade';
+      const scopeTag = isAll ? (isEn ? 'All' : 'Semua') : `Grade_${gradeScope}`;
+      const idSlug = (profile?.nim || studentName || 'UT').replace(/\s+/g, '_');
+      doc.save(`${filePrefix}_${scopeTag}_${idSlug}.pdf`);
+    } catch (err) {
+      console.error('Failed to generate Grade Distribution PDF:', err);
+    } finally {
+      setDownloadingGradePdf(false);
+    }
+  };
+
   return (
     <div className="space-y-12 pb-20 pt-6">
       <PageHeader title={language === 'en' ? "Dashboard" : "Beranda"} />
@@ -261,7 +608,7 @@ const Dashboard = () => {
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 bg-studelle-gold rounded-full animate-pulse" />
           <span className="text-[11px] font-semibold tracking-widest text-studelle-gold">
-            {language === 'en' ? 'Automated MyUT Integration' : 'Akses Terotomasi MyUT'}
+            {isEn ? 'Automated MyUT Academic Portal' : 'Akses Terotomasi MyUT'}
           </span>
         </div>
         <h1 className="text-5xl text-white font-serif font-bold">
@@ -277,11 +624,10 @@ const Dashboard = () => {
           <div className="studelle-card p-10 flex flex-col md:flex-row items-center gap-12">
             <div className="relative">
               <div className="w-36 h-36 rounded-3xl bg-studelle-emerald-dark p-1 overflow-hidden shadow-2xl rotate-3">
-                <img 
-                  src={resolveProfilePhotoUrl(profile, user) || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'User')}&background=0055a5&color=fff`} 
-                  alt="Profile" 
-                  className="w-full h-full object-cover rounded-2xl"
-                  referrerPolicy="no-referrer"
+                <ProfileAvatar
+                  src={resolveProfilePhotoUrl(profile, user)}
+                  alt="Profile"
+                  className="rounded-2xl"
                 />
               </div>
               <div className="absolute -bottom-2 -right-2 bg-studelle-emerald text-white p-2.5 rounded-xl shadow-lg">
@@ -299,10 +645,10 @@ const Dashboard = () => {
               </div>
               
               <div className="flex flex-wrap gap-4 justify-center md:justify-start">
-                <Badge label={language === 'en' ? 'Faculty' : 'Fakultas'} value={profile?.faculty || '-'} />
-                <Badge label={language === 'en' ? 'Major' : 'Program Studi'} value={profile?.programStudy || '-'} />
-                <Badge label={language === 'en' ? 'Term' : 'Semester'} value={language === 'en' ? `Semester ${profile?.semester || 1}` : `Semester ${profile?.semester || 1}`} />
-                <Badge label="UPBJJ-UT" value="MAKASSAR" />
+                <Badge label={isEn ? 'Faculty' : 'Fakultas'} value={formatFacultyDisplay(profile?.faculty, isEn)} />
+                <Badge label={isEn ? 'Study Programme' : 'Program Studi'} value={formatStudyProgramDisplay(profile?.programStudy, isEn)} />
+                <Badge label="Semester" value={`Semester ${profile?.semester || 1}`} />
+                <Badge label={isEn ? 'Regional Centre' : 'UPBJJ-UT'} value={isEn ? 'UT Makassar' : 'MAKASSAR'} />
               </div>
             </div>
           </div>
@@ -318,10 +664,10 @@ const Dashboard = () => {
                   </div>
                   <div>
                     <h3 className="text-xl font-serif font-bold text-studelle-emerald">
-                      {language === 'en' ? 'GPA & Term Progression' : 'Perkembangan IPK/IPS'}
+                      {isEn ? 'GPA Progression' : 'Perkembangan IPK/IPS'}
                     </h3>
                     <p className="text-[11px] font-medium tracking-wide text-studelle-emerald/40">
-                      {language === 'en' ? 'Term GPA (Blue Bars) & Cumulative GPA (Gold Line)' : 'IPS (Batang Biru) & IPK (Garis Emas)'}
+                      {isEn ? 'Semester GPA (Blue Bars) & Cumulative GPA (Gold Line)' : 'IPS (Batang Biru) & IPK (Garis Emas)'}
                     </p>
                   </div>
                 </div>
@@ -335,10 +681,10 @@ const Dashboard = () => {
                     </div>
                     <div className="text-center">
                       <p className="text-base font-serif font-medium text-studelle-emerald">
-                        {language === 'en' ? 'No academic grades registered yet' : 'Belum ada data nilai terdaftar'}
+                        {isEn ? 'No academic grades registered yet' : 'Belum ada data nilai terdaftar'}
                       </p>
                       <p className="text-xs font-medium text-studelle-emerald/40 mt-1">
-                        {language === 'en' ? 'Enter grades in Grade Card (KHS) to display progression chart' : 'Input nilai pada menu KHS untuk menampilkan grafik perkembangan'}
+                        {isEn ? 'Enter grades in Grade Report (KHS) to display the progression chart' : 'Input nilai pada menu KHS untuk menampilkan grafik perkembangan'}
                       </p>
                     </div>
                   </div>
@@ -376,14 +722,14 @@ const Dashboard = () => {
                       />
                       <Bar 
                         dataKey="IPS" 
-                        name={language === 'en' ? 'Term GPA' : 'IPS (Semester)'} 
+                        name={isEn ? 'Semester GPA (IPS)' : 'IPS (Semester)'} 
                         fill="#0055A5" 
                         radius={[8, 8, 0, 0]} 
                         maxBarSize={40}
                       />
                       <Line 
                         dataKey="IPK" 
-                        name={language === 'en' ? 'Cumulative GPA' : 'IPK (Kumulatif)'} 
+                        name={isEn ? 'Cumulative GPA (CGPA)' : 'IPK (Kumulatif)'} 
                         type="monotone" 
                         stroke="#FFD100" 
                         strokeWidth={3} 
@@ -486,31 +832,84 @@ const Dashboard = () => {
                 </div>
                 <div>
                   <h3 className="text-base font-serif font-bold text-studelle-emerald leading-tight">
-                    {language === 'en' ? 'Grade Mark Distribution' : 'Akumulasi Jumlah Grade'}
+                    {isEn ? 'Grade Distribution' : 'Akumulasi Jumlah Grade'}
                   </h3>
                   <p className="text-[10px] font-medium tracking-wide text-studelle-emerald/50">
-                    {language === 'en' 
-                      ? 'Distribution of registered module grades from Grade A down to E' 
+                    {isEn 
+                      ? 'Distribution of registered course grades from A to E' 
                       : 'Distribusi perolehan nilai matakuliah dari Grade A hingga E'}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 self-start sm:self-auto">
-                <div className="bg-studelle-emerald/5 px-2.5 py-1 rounded-xl border border-studelle-emerald/10 flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <div className="bg-studelle-emerald/5 px-2.5 py-1.5 rounded-xl border border-studelle-emerald/10 flex items-center gap-1.5">
                   <span className="text-[10px] font-bold text-studelle-emerald/60">
-                    {language === 'en' ? 'Total Registered:' : 'Total Terdaftar:'}
+                    {isEn ? 'Total Registered:' : 'Total Terdaftar:'}
                   </span>
                   <span className="text-xs font-serif font-bold text-studelle-emerald">
-                    {grades.length} {language === 'en' ? 'Courses' : 'Matkul'}
+                    {grades.length} {isEn ? 'Courses' : 'Matkul'}
                   </span>
                 </div>
+                <div className="relative">
+                  <select
+                    value={pdfGradeOption}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPdfGradeOption(val);
+                      if (val !== 'ALL') setSelectedGrade(val);
+                    }}
+                    className="h-8 pl-2.5 pr-7 text-[11px] font-bold bg-white text-slate-900 border border-studelle-emerald/20 rounded-xl appearance-none cursor-pointer focus:outline-none focus:border-studelle-emerald focus:ring-2 focus:ring-studelle-emerald/15 shadow-sm"
+                    aria-label={isEn ? 'Select grade to download' : 'Pilih grade untuk diunduh'}
+                    title={isEn ? 'Select grade filter for PDF export' : 'Pilih opsi grade untuk unduhan PDF'}
+                  >
+                    {ALL_GRADES.map(g => (
+                      <option key={g} value={g} className="bg-white text-slate-900 font-medium">
+                        {`Grade ${g} (${gradeCounts[g] || 0})`}
+                      </option>
+                    ))}
+                    <option value="ALL" className="bg-white text-slate-900 font-bold">
+                      {isEn ? `All Grades (${grades.length})` : `Semua Grade (${grades.length})`}
+                    </option>
+                  </select>
+                  <ChevronDown
+                    size={13}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-studelle-emerald pointer-events-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadGradeDistributionPDF(pdfGradeOption)}
+                  disabled={
+                    downloadingGradePdf ||
+                    (pdfGradeOption === 'ALL'
+                      ? grades.length === 0
+                      : (gradeCounts[pdfGradeOption] || 0) === 0)
+                  }
+                  className="bg-[#002347] hover:bg-[#001933] text-white font-bold h-8 px-3.5 rounded-xl text-[11px] flex items-center gap-1.5 transition-all cursor-pointer shadow-md disabled:opacity-40"
+                  title={
+                    pdfGradeOption === 'ALL'
+                      ? isEn
+                        ? 'Download Complete Grade Distribution PDF (A–E)'
+                        : 'Unduh PDF Semua Grade (A–E)'
+                      : isEn
+                      ? `Download Grade ${pdfGradeOption} PDF`
+                      : `Unduh PDF Khusus Grade ${pdfGradeOption}`
+                  }
+                >
+                  {downloadingGradePdf ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <Printer size={13} />
+                  )}
+                  <span>{isEn ? 'Download PDF' : 'Unduh PDF'}</span>
+                </button>
               </div>
             </div>
 
             {/* Grade Buttons Selection */}
             <div className="space-y-1.5">
               <p className="text-[9px] font-bold tracking-wider text-studelle-emerald/50 uppercase">
-                {language === 'en' ? 'Select Grade Mark:' : 'Pilih Grade Nilai:'}
+                {isEn ? 'Select Grade:' : 'Pilih Grade Nilai:'}
               </p>
               <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
                 {ALL_GRADES.map(g => {
@@ -519,7 +918,10 @@ const Dashboard = () => {
                   return (
                     <button
                       key={g}
-                      onClick={() => setSelectedGrade(g)}
+                      onClick={() => {
+                        setSelectedGrade(g);
+                        setPdfGradeOption(g);
+                      }}
                       className={cn(
                         "flex flex-col items-center justify-center p-1.5 rounded-xl transition-all duration-200 border text-center relative cursor-pointer",
                         isSelected
@@ -554,7 +956,7 @@ const Dashboard = () => {
                   {language === 'en' ? 'Course List for Grade' : 'Daftar Matakuliah Grade'} <span className="text-xs font-serif font-bold text-studelle-gold bg-studelle-emerald px-2 py-0.5 rounded-md ml-1">{selectedGrade}</span>
                 </h4>
                 <span className="text-[10px] font-medium text-studelle-emerald/60 bg-studelle-emerald/5 px-2 py-0.5 rounded-md border border-studelle-emerald/10">
-                  {language === 'en' ? 'Order: Semester (Asc) & Course Code (A-Z)' : 'Urutan: Semester (Asc) & Kode MK (Alfabetis)'}
+                  {isEn ? 'Sorted by Semester (Asc) & Course Code (A–Z)' : 'Urutan: Semester (Asc) & Kode MK (Alfabetis)'}
                 </span>
               </div>
 
@@ -562,13 +964,13 @@ const Dashboard = () => {
                 <div className="py-6 p-3 text-center border-2 border-dashed border-studelle-emerald/10 rounded-xl bg-studelle-emerald/[0.02] space-y-1">
                   <BookOpen size={24} className="mx-auto text-studelle-emerald/20" />
                   <p className="text-xs font-serif font-medium text-studelle-emerald opacity-60">
-                    {language === 'en' 
+                    {isEn 
                       ? `No courses have achieved Grade ${selectedGrade} yet` 
                       : `Belum ada matakuliah yang mendapatkan Grade ${selectedGrade}`}
                   </p>
                   <p className="text-[10px] text-studelle-emerald/40">
-                    {language === 'en' 
-                      ? 'Input course grades in Grade Card (KHS) to view accumulation here' 
+                    {isEn 
+                      ? 'Enter course grades in Grade Report (KHS) to view them here' 
                       : 'Input nilai matakuliah pada menu KHS untuk melihat akumulasi di sini'}
                   </p>
                 </div>
@@ -595,11 +997,11 @@ const Dashboard = () => {
                                 {item.courseCode || 'KODE MK'}
                               </span>
                               <span className="text-[10px] font-bold text-studelle-emerald/50 truncate">
-                                {language === 'en' ? `Sem ${itemSem}` : `Smt ${itemSem}`} • {itemSks} {language === 'en' ? 'Credits' : 'SKS'}
+                                {isEn ? `Sem ${itemSem}` : `Smt ${itemSem}`} • {itemSks} {isEn ? 'Credits' : 'SKS'}
                               </span>
                             </div>
                             <h5 className="text-xs font-bold text-studelle-emerald mt-0.5 truncate max-w-[240px] sm:max-w-md">
-                              {translatedName || item.courseName || (language === 'en' ? 'Course Title' : 'Nama Matakuliah')}
+                              {translatedName || item.courseName || (isEn ? 'Course Title' : 'Nama Matakuliah')}
                             </h5>
                           </div>
                         </div>
@@ -607,7 +1009,7 @@ const Dashboard = () => {
                         <div className="flex items-center gap-2.5 self-end sm:self-auto shrink-0">
                           <div className="text-right">
                             <span className="text-[8px] font-bold tracking-wider text-studelle-emerald/40 uppercase block">
-                              {language === 'en' ? 'Weight' : 'Bobot'}
+                              {isEn ? 'Quality Pts' : 'Mutu'}
                             </span>
                             <span className="text-xs font-mono font-bold text-studelle-emerald">{itemPoint}</span>
                           </div>
@@ -665,7 +1067,7 @@ const Dashboard = () => {
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                        <p className="text-[8px] font-bold tracking-widest uppercase text-studelle-emerald/40 mb-0.5">
-                         {language === 'en' ? 'Cumulative GPA' : 'IPK'}
+                         {isEn ? 'CGPA' : 'IPK'}
                        </p>
                        <span className="text-3xl font-serif font-bold text-studelle-emerald tracking-tighter">
                          {gpa}
@@ -676,7 +1078,7 @@ const Dashboard = () => {
                     </div>
                   </div>
                   <p className="text-[10px] font-bold tracking-wider text-studelle-emerald/60 mt-2 uppercase">
-                    {language === 'en' ? 'Cumulative GPA' : 'IPK Kumulatif'}
+                    {isEn ? 'Cumulative GPA' : 'IPK Kumulatif'}
                   </p>
                 </div>
 
@@ -708,7 +1110,7 @@ const Dashboard = () => {
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                        <p className="text-[8px] font-bold tracking-widest uppercase text-studelle-emerald/40 mb-0.5">
-                         {language === 'en' ? `Semester GPA ${currentDonutSem}` : `IPS Smt ${currentDonutSem}`}
+                         {isEn ? `Sem ${currentDonutSem} GPA` : `IPS Smt ${currentDonutSem}`}
                        </p>
                        <span className="text-3xl font-serif font-bold text-studelle-emerald tracking-tighter">
                          {currentDonutIps}
@@ -722,7 +1124,7 @@ const Dashboard = () => {
                   {/* Interactive semester switcher for IPS */}
                   <div className="mt-2 flex items-center gap-1.5">
                     <span className="text-[10px] font-bold tracking-wider text-studelle-emerald/60 uppercase">
-                      {language === 'en' ? 'Term:' : 'Smt:'}
+                      {isEn ? 'Semester:' : 'Smt:'}
                     </span>
                     <select
                       value={currentDonutSem}
@@ -731,7 +1133,7 @@ const Dashboard = () => {
                     >
                       {[1, 2, 3, 4, 5, 6, 7, 8].map(s => (
                         <option key={s} value={s}>
-                          {language === 'en' ? `Semester ${s}` : `Semester ${s}`} {s === defaultLatestSem ? (language === 'en' ? '(Latest)' : '(Aktif)') : ''}
+                          {`Semester ${s}`} {s === defaultLatestSem ? (isEn ? '(Active)' : '(Aktif)') : ''}
                         </option>
                       ))}
                     </select>
@@ -795,17 +1197,17 @@ const Dashboard = () => {
              <div className="space-y-8 relative z-10">
                 <div>
                    <h3 className="text-2xl font-serif font-bold leading-none">
-                     {language === 'en' ? 'Student Status' : 'Status Pelajar'}
+                     {isEn ? 'Student Status' : 'Status Mahasiswa'}
                    </h3>
                    <p className="text-[10px] font-bold tracking-widest text-white/40 mt-3 uppercase">
-                     {language === 'en' ? 'Official Student Enrolment Status' : 'Status Mahasiswa MyUT'}
+                     {isEn ? 'MyUT Enrolment Status' : 'Status Akademik MyUT'}
                    </p>
                 </div>
 
                 <div className="flex items-center gap-4">
                    <div className="w-4 h-4 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_15px_rgba(52,211,153,0.8)]" />
                    <h4 className="text-5xl font-serif font-bold tracking-tight text-white">
-                     {language === 'en' ? 'Active' : 'Aktif'}
+                     {translateStatus(profile?.status || 'Aktif', language)}
                    </h4>
                 </div>
              </div>
@@ -817,8 +1219,8 @@ const Dashboard = () => {
           
           <div className="p-8 bg-white/5 rounded-[2.5rem] border border-white/5 backdrop-blur-sm">
              <p className="text-sm font-serif font-medium text-white/60 leading-relaxed italic">
-               {language === 'en' 
-                 ? '"Every credit achieved is a steady step towards academic distinction and graduation at the Open University."'
+               {isEn 
+                 ? '"Every credit earned is a steady step towards academic excellence at Cyber University of Indonesia."'
                  : '"Setiap SKS yang diraih adalah langkah menuju kesuksesan akademik Anda di Universitas Terbuka."'}
              </p>
           </div>
@@ -827,7 +1229,7 @@ const Dashboard = () => {
 
       <footer className="pt-12 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20">
-          MyUT Website — Personal Information Academic System (SIA) © 2026
+          MyUT — {isEn ? 'Academic Information System (SIA)' : 'Sistem Informasi Akademik (SIA)'} © 2026
         </p>
       </footer>
     </div>

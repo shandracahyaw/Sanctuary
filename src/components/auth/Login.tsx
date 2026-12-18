@@ -70,7 +70,7 @@ export const Login = () => {
                   MyUT
                 </h1>
                 <p className="text-[11px] font-bold tracking-[0.25em] text-studelle-gold/80 uppercase leading-relaxed max-w-[360px] text-center mx-auto">
-                  Personal Information Academic System (SIA)
+                  {isEn ? 'Academic Information System (SIA)' : 'Sistem Informasi Akademik (SIA)'}
                 </p>
               </div>
             </motion.div>
@@ -124,7 +124,7 @@ export const Login = () => {
                 <input 
                   required
                   type="text" 
-                  placeholder={isEn ? "EMAIL / USERNAME" : "EMAIL / USERNAME"} 
+                  placeholder={isEn ? "EMAIL OR USERNAME" : "EMAIL / USERNAME"} 
                   value={formData.identifier}
                   onChange={(e) => setFormData({...formData, identifier: e.target.value})}
                   className="w-full bg-black/20 border border-white/5 rounded-2xl px-12 py-4 text-sm font-bold tracking-wider placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-studelle-gold/30 transition-all uppercase text-white"
@@ -136,7 +136,7 @@ export const Login = () => {
                 <input 
                   required
                   type="password" 
-                  placeholder={isEn ? "PASSWORD" : "PASSWORD"} 
+                  placeholder={isEn ? "PASSWORD" : "KATA SANDI"} 
                   value={formData.password}
                   onChange={(e) => setFormData({...formData, password: e.target.value})}
                   className="w-full bg-black/20 border border-white/5 rounded-2xl px-12 py-4 text-sm font-bold tracking-wider placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-studelle-gold/30 transition-all text-white"
@@ -172,7 +172,7 @@ export const Login = () => {
               <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-white/5"></div></div>
               <div className="relative flex justify-center text-[8px] uppercase font-bold tracking-[0.4em] text-white/10">
                 <span className="bg-studelle-emerald px-4 italic">
-                  {isEn ? 'Social Authentication' : 'Autentikasi Sosial'}
+                  {isEn ? 'Or Continue With' : 'Atau Masuk Dengan'}
                 </span>
               </div>
             </div>
@@ -184,14 +184,14 @@ export const Login = () => {
               className="w-full border border-white/5 bg-white/5 text-white h-14 rounded-2xl text-[10px] font-bold tracking-[0.4em] uppercase hover:bg-white/10 transition-all flex items-center justify-center gap-4 group active:scale-95 cursor-pointer"
             >
               <img src="https://www.google.com/favicon.ico" alt="Google" className="w-4 h-4 grayscale group-hover:grayscale-0 transition-all" />
-              <span>{isEn ? 'SIGN IN WITH GOOGLE' : 'OTORITAS GOOGLE'}</span>
+              <span>{isEn ? 'SIGN IN WITH GOOGLE' : 'MASUK DENGAN GOOGLE'}</span>
             </button>
 
             <div className="pt-6 border-t border-white/5 flex flex-col items-center gap-6">
               <div className="flex items-center gap-2 opacity-20 hover:opacity-100 transition-opacity">
                  <ShieldCheck size={10} className="text-studelle-gold" />
                  <p className="text-[8px] font-bold text-white uppercase tracking-[0.3em]">
-                   {isEn ? 'Secure Academic Gateway' : 'Secure Gateway Royale'}
+                   {isEn ? 'Secure Academic Gateway' : 'Gerbang Akademik Terenkripsi'}
                  </p>
               </div>
             </div>

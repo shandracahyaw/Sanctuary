@@ -89,9 +89,9 @@ function getFallbackUTLogoDataUrl(): string {
 }
 
 /**
- * Generates a clean student initials portrait placeholder on canvas when profile photo is absent or CORS-blocked.
+ * Generates a clean default vector profile icon portrait on canvas when profile photo is absent/deleted or CORS-blocked.
  */
-function createInitialsAvatarDataUrl(name?: string): string {
+function createDefaultAvatarDataUrl(): string {
   if (typeof document === 'undefined') return '';
   const canvas = document.createElement('canvas');
   canvas.width = 240;
@@ -99,45 +99,46 @@ function createInitialsAvatarDataUrl(name?: string): string {
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
 
-  const grad = ctx.createLinearGradient(0, 0, 240, 280);
-  grad.addColorStop(0, '#0D337A');
-  grad.addColorStop(1, '#1E3A8A');
+  const grad = ctx.createLinearGradient(0, 0, 0, 280);
+  grad.addColorStop(0, '#F1F5F9');
+  grad.addColorStop(1, '#E2E8F0');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 240, 280);
 
-  // Subtle gold bottom accent
-  ctx.fillStyle = '#FFD100';
-  ctx.fillRect(0, 268, 240, 12);
+  // Clean vector person silhouette (head + rounded shoulders)
+  ctx.fillStyle = '#94A3B8';
 
-  const clean = (name || 'UT').trim();
-  const parts = clean.split(/\s+/).filter(Boolean);
-  const initials =
-    parts.length >= 2
-      ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-      : clean.slice(0, 2).toUpperCase();
+  // Head
+  ctx.beginPath();
+  ctx.arc(120, 96, 42, 0, Math.PI * 2);
+  ctx.fill();
 
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 88px Helvetica, Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(initials || 'UT', 120, 134);
+  // Shoulders / torso
+  ctx.beginPath();
+  ctx.moveTo(36, 252);
+  ctx.bezierCurveTo(36, 186, 74, 154, 120, 154);
+  ctx.bezierCurveTo(166, 154, 204, 186, 204, 252);
+  ctx.lineTo(204, 280);
+  ctx.lineTo(36, 280);
+  ctx.closePath();
+  ctx.fill();
 
   return canvas.toDataURL('image/png');
 }
 
 /**
- * Loads a student's profile photo as a PNG data URL with graceful fallback to a clean UT initials portrait.
+ * Loads a student's profile photo as a PNG data URL with graceful fallback to a default vector profile portrait.
  */
 export async function loadStudentPhotoDataUrl(
   photoUrl?: string | null,
-  fallbackName?: string
+  _fallbackName?: string
 ): Promise<string> {
   if (typeof document === 'undefined') return '';
-  if (!photoUrl) return createInitialsAvatarDataUrl(fallbackName);
+  if (!photoUrl) return createDefaultAvatarDataUrl();
   if (photoUrl.startsWith('data:')) return photoUrl;
 
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(createInitialsAvatarDataUrl(fallbackName)), 2500);
+    const timer = setTimeout(() => resolve(createDefaultAvatarDataUrl()), 2500);
     const img = new Image();
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
@@ -147,16 +148,16 @@ export async function loadStudentPhotoDataUrl(
         canvas.width = img.naturalWidth || 240;
         canvas.height = img.naturalHeight || 280;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return resolve(createInitialsAvatarDataUrl(fallbackName));
+        if (!ctx) return resolve(createDefaultAvatarDataUrl());
         ctx.drawImage(img, 0, 0);
         resolve(canvas.toDataURL('image/png'));
       } catch {
-        resolve(createInitialsAvatarDataUrl(fallbackName));
+        resolve(createDefaultAvatarDataUrl());
       }
     };
     img.onerror = () => {
       clearTimeout(timer);
-      resolve(createInitialsAvatarDataUrl(fallbackName));
+      resolve(createDefaultAvatarDataUrl());
     };
     img.src = photoUrl;
   });
@@ -534,7 +535,7 @@ export function formatUTSignatureDate(isEn: boolean): string {
 }
 
 /**
- * Formats a clean, localised Faculty label for the rounded student identity card.
+ * Formats a clean, localised Faculty label for the rounded student identity card and profile badges.
  */
 export function formatFacultyDisplay(faculty: string | undefined, isEn: boolean): string {
   if (!faculty) {
@@ -543,10 +544,16 @@ export function formatFacultyDisplay(faculty: string | undefined, isEn: boolean)
       : 'FST (Fakultas Sains dan Teknologi)';
   }
   if (isEn) {
-    if (/sains dan teknologi/i.test(faculty)) return 'FST (Faculty of Science & Technology)';
-    if (/ekonomi/i.test(faculty)) return 'FEB (Faculty of Economics & Business)';
-    if (/hukum.*ilmu sosial/i.test(faculty)) return 'FHISIP (Faculty of Law, Social & Political Sciences)';
-    if (/keguruan/i.test(faculty)) return 'FKIP (Faculty of Teacher Training & Education)';
+    const norm = faculty.trim();
+    if (/sains dan teknologi|\bfst\b/i.test(norm)) return 'FST (Faculty of Science & Technology)';
+    if (/ekonomi|\bfeb\b|\bfe\b/i.test(norm)) return 'FEB (Faculty of Economics & Business)';
+    if (/hukum|sosial|politik|\bfhisip\b/i.test(norm)) {
+      return 'FHISIP (Faculty of Law, Social & Political Sciences)';
+    }
+    if (/keguruan|ilmu pendidikan|\bfkip\b/i.test(norm)) {
+      return 'FKIP (Faculty of Teacher Training & Education)';
+    }
+    if (/pascasarjana|\bsps\b/i.test(norm)) return 'School of Postgraduate Studies';
   }
   return faculty;
 }
@@ -559,12 +566,43 @@ export function formatStudyProgramDisplay(programStudy: string | undefined, isEn
     return isEn ? 'B.Sc. Information Systems' : 'S1 Sistem Informasi';
   }
   if (isEn) {
-    return programStudy
-      .replace(/Sistem Informasi/i, 'Information Systems')
-      .replace(/Manajemen/i, 'Management')
-      .replace(/Akuntansi/i, 'Accounting');
+    const trimmed = programStudy.trim();
+    if (/^s1\s+sistem informasi$/i.test(trimmed) || /^sistem informasi$/i.test(trimmed)) {
+      return 'B.Sc. Information Systems';
+    }
+    return trimmed
+      .replace(/\bsistem informasi\b/gi, 'Information Systems')
+      .replace(/\bteknik informatika\b/gi, 'Informatics Engineering')
+      .replace(/\bmanajemen\b/gi, 'Management')
+      .replace(/\bakuntansi\b/gi, 'Accounting')
+      .replace(/\bekonomi pembangunan\b/gi, 'Development Economics')
+      .replace(/\bilmu hukum\b/gi, 'Law')
+      .replace(/\bilmu komunikasi\b/gi, 'Communication Studies')
+      .replace(/\bilmu pemerintahan\b/gi, 'Government Studies')
+      .replace(/\badministrasi bisnis\b/gi, 'Business Administration')
+      .replace(/\badministrasi publik\b/gi, 'Public Administration')
+      .replace(/\bstatistika\b/gi, 'Statistics')
+      .replace(/\bmatematika\b/gi, 'Mathematics')
+      .replace(/\bteknologi pangan\b/gi, 'Food Technology')
+      .replace(/\bsastra inggris\b/gi, 'English Literature')
+      .replace(/\bpendidikan bahasa inggris\b/gi, 'English Language Education')
+      .replace(/\bpendidikan matematika\b/gi, 'Mathematics Education');
   }
   return programStudy;
+}
+
+/**
+ * Formats a UT academic year + numeric semester label:
+ * 1-2 -> 2024/2025 (1) / (2)
+ * 3-4 -> 2025/2026 (3) / (4)
+ * 5-6 -> 2026/2027 (5) / (6)
+ * 7-8 -> 2027/2028 (7) / (8)
+ */
+export function formatUTSemesterDisplay(semester: number | string | undefined): string {
+  const semNum = Math.max(1, Number(semester) || 1);
+  const yearOffset = Math.floor((semNum - 1) / 2);
+  const startYear = 2024 + yearOffset;
+  return `${startYear}/${startYear + 1} (${semNum})`;
 }
 
 /**

@@ -24,6 +24,7 @@ import {
   finalizeUTPdfChrome,
   formatFacultyDisplay,
   formatStudyProgramDisplay,
+  formatUTSemesterDisplay,
   formatUTSignatureDate,
   prepareUTPdfAssets,
   runUTAutoTable,
@@ -192,10 +193,10 @@ const GradeCard = () => {
       );
 
       drawUTHeader(doc, {
-        universityTitle: isEn ? 'INDONESIA OPEN UNIVERSITY' : 'UNIVERSITAS TERBUKA',
-        docTitle: isEn ? 'ACADEMIC GRADE CARD (KHS)' : 'KARTU HASIL STUDI (KHS)',
+        universityTitle: isEn ? 'CYBER UNIVERSITY OF INDONESIA' : 'UNIVERSITAS TERBUKA',
+        docTitle: isEn ? 'SEMESTER GRADE REPORT (KHS)' : 'KARTU HASIL STUDI (KHS)',
         subtitle: isEn
-          ? `Term ${activeSem} Academic Performance Summary`
+          ? `Semester ${activeSem} Academic Performance Summary`
           : `Rekapitulasi Hasil Studi Semester ${activeSem}`,
         programSubtitle: isEn
           ? 'Non-Face-to-Face Semester Package Programme (SIPAS NON-TTM)'
@@ -218,8 +219,8 @@ const GradeCard = () => {
             label: isEn ? 'Faculty' : 'Fakultas',
             value: formatFacultyDisplay(profile?.faculty, isEn),
           },
-          { label: isEn ? 'Regional Off.' : 'UT Daerah', value: 'UT Makassar' },
-          { label: isEn ? 'Term' : 'Semester', value: isEn ? `Term ${activeSem}` : `Semester ${activeSem}` },
+          { label: isEn ? 'Regional Ctr.' : 'UT Daerah', value: 'UT Makassar' },
+          { label: 'Semester', value: formatUTSemesterDisplay(activeSem) },
         ],
         44,
         photoDataUrl
@@ -240,7 +241,7 @@ const GradeCard = () => {
         .sort((a, b) => (a.code || '').localeCompare(b.code || ''));
 
       const tableHeaders = isEn
-        ? [['No', 'Code', 'Course Title', 'SKS', 'Grade', 'Point', 'Quality']]
+        ? [['No', 'Code', 'Course Title', 'Credits', 'Grade', 'Grade Pt', 'Quality Pts']]
         : [['No', 'Kode MK', 'Nama Mata Kuliah', 'SKS', 'Nilai', 'Bobot', 'Mutu']];
 
       const bodyRows = semGradesForPDF.map((g, idx) => [
@@ -260,36 +261,36 @@ const GradeCard = () => {
         columnStyles: {
           0: { halign: 'center', cellWidth: 11 },
           1: { halign: 'center', cellWidth: 24 },
-          2: { halign: 'left', cellWidth: 81 },
-          3: { halign: 'center', cellWidth: 14 },
-          4: { halign: 'center', cellWidth: 16, fontStyle: 'bold' },
-          5: { halign: 'right', cellWidth: 18 },
-          6: { halign: 'right', cellWidth: 18 },
+          2: { halign: 'left', cellWidth: 77 },
+          3: { halign: 'center', cellWidth: 15 },
+          4: { halign: 'center', cellWidth: 15, fontStyle: 'bold' },
+          5: { halign: 'right', cellWidth: 19 },
+          6: { halign: 'right', cellWidth: 21 },
         },
       });
 
       const tableEndY = (doc as any).lastAutoTable?.finalY || cardEndY + 40;
       const stripEndY = drawUTSummaryStrip(doc, tableEndY + 5, [
         {
-          label: isEn ? 'TOTAL CREDITS (TERM / CUM)' : 'TOTAL SKS (SMT / KUM)',
-          value: `${totalSKSActive} / ${totalSKS} SKS`,
+          label: isEn ? 'TOTAL CREDITS (SEM / CUM)' : 'TOTAL SKS (SMT / KUM)',
+          value: isEn ? `${totalSKSActive} / ${totalSKS} Credits` : `${totalSKSActive} / ${totalSKS} SKS`,
           size: 'normal',
           weightRatio: 1.05,
         },
         {
-          label: isEn ? 'QUALITY PTS (TERM / CUM)' : 'TOTAL MUTU (SMT / KUM)',
+          label: isEn ? 'QUALITY POINTS (SEM / CUM)' : 'TOTAL MUTU (SMT / KUM)',
           value: `${totalMutuActive.toFixed(2)} / ${totalPoints.toFixed(2)}`,
           size: 'normal',
           weightRatio: 1.15,
         },
         {
-          label: isEn ? `TERM ${activeSem} GPA (IPS)` : `IPS SEMESTER ${activeSem}`,
+          label: isEn ? `SEMESTER ${activeSem} GPA (IPS)` : `IPS SEMESTER ${activeSem}`,
           value: ips.toFixed(2),
           size: 'medium',
           weightRatio: 0.9,
         },
         {
-          label: isEn ? 'CUMULATIVE GPA (IPK)' : 'IP KUMULATIF (IPK)',
+          label: isEn ? 'CUMULATIVE GPA (CGPA)' : 'IP KUMULATIF (IPK)',
           value: ipk.toFixed(2),
           size: 'large',
           highlight: true,
@@ -300,7 +301,7 @@ const GradeCard = () => {
       drawUTSignature(doc, {
         city: 'Makassar',
         dateStr: formatUTSignatureDate(isEn),
-        roleLabel: isEn ? 'Undergraduate Student,' : 'Mahasiswa,',
+        roleLabel: isEn ? 'Student,' : 'Mahasiswa,',
         name: studentName,
         nim: profile?.nim || '-',
         startY: stripEndY + 13,
@@ -310,7 +311,7 @@ const GradeCard = () => {
 
       doc.save(
         isEn
-          ? `GradeCard_Term_${activeSem}_${(studentName || 'Student').replace(/\s+/g, '_')}.pdf`
+          ? `Grade_Report_Semester_${activeSem}_${(profile?.nim || studentName || 'Student').replace(/\s+/g, '_')}.pdf`
           : `KHS_Semester_${activeSem}_${(profile?.nim || studentName || 'Mahasiswa').replace(/\s+/g, '_')}.pdf`
       );
     } catch (err) {
@@ -322,7 +323,7 @@ const GradeCard = () => {
 
   return (
     <div className="space-y-12 pb-20 pt-6">
-      <PageHeader title={isEn ? "Academic Grade Card" : "Kartu Hasil Studi"} />
+      <PageHeader title={isEn ? "Semester Grade Report (KHS)" : "Kartu Hasil Studi"} />
 
       {/* Tabs Container */}
       <div className="bg-studelle-emerald p-2 rounded-[2rem] border border-white/5 overflow-x-auto no-scrollbar shadow-2xl">
@@ -338,7 +339,7 @@ const GradeCard = () => {
                   : "text-white/30 hover:text-white/60 hover:bg-white/5"
               )}
             >
-              {isEn ? `Term ${sem}` : `Semester ${sem}`}
+              {`Semester ${sem}`}
             </button>
           ))}
         </div>
@@ -348,7 +349,7 @@ const GradeCard = () => {
         <div className="studelle-card p-10 flex flex-col justify-between min-h-[180px] relative overflow-hidden bg-studelle-emerald text-white group border-none shadow-2xl">
            <div className="relative z-10 space-y-2">
               <p className="text-[10px] font-bold tracking-[0.3em] opacity-50">
-                {isEn ? 'Term Grade Point Average' : 'Indeks Prestasi Semester'}
+                {isEn ? 'Semester GPA (IPS)' : 'Indeks Prestasi Semester'}
               </p>
               <h4 className="text-7xl font-serif font-bold tracking-tighter">{ips.toFixed(2)}</h4>
            </div>
@@ -356,14 +357,14 @@ const GradeCard = () => {
               <TrendingUp size={80} />
            </div>
            <div className="relative z-10 w-fit bg-white/10 px-5 py-2 rounded-xl text-[10px] font-bold tracking-widest backdrop-blur-md">
-              Status: {ips >= 3.5 ? 'Excellent Performance' : 'Good Progress'}
+              Status: {isEn ? (ips >= 3.5 ? 'Excellent Performance' : 'Good Progress') : (ips >= 3.5 ? 'Prestasi Sangat Baik' : 'Kemajuan Baik')}
            </div>
         </div>
 
         <div className="studelle-card p-10 flex flex-col justify-between min-h-[180px] relative overflow-hidden border-studelle-emerald/10 shadow-xl">
            <div className="space-y-2">
               <p className="text-[10px] font-bold tracking-[0.3em] text-studelle-emerald/50">
-                {isEn ? 'Cumulative GPA' : 'IP Kumulatif'}
+                {isEn ? 'Cumulative GPA (CGPA)' : 'IP Kumulatif'}
               </p>
               <h4 className="text-7xl font-serif font-bold text-studelle-emerald tracking-tighter">{ipk.toFixed(2)}</h4>
            </div>
@@ -371,7 +372,7 @@ const GradeCard = () => {
               <Star size={80} />
            </div>
            <div className="w-fit bg-studelle-gold/10 px-5 py-2 rounded-xl text-[10px] font-bold text-studelle-gold tracking-widest">
-              {isEn ? 'Centralised Evaluation' : 'Evaluasi Terpusat'}
+              {isEn ? 'Centralised Assessment' : 'Evaluasi Terpusat'}
            </div>
         </div>
 
@@ -403,7 +404,7 @@ const GradeCard = () => {
                    {isEn ? 'Record Grade' : 'Input Capaian'}
                  </h3>
                  <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
-                   {isEn ? 'Register New Academic Grade' : 'Registrasi Nilai Akademik Baru'}
+                   {isEn ? 'Register Academic Grade' : 'Registrasi Nilai Akademik Baru'}
                  </p>
               </div>
            </div>
@@ -411,7 +412,7 @@ const GradeCard = () => {
            <div className="space-y-4">
               <div className="space-y-1.5">
                  <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">
-                   {isEn ? 'Course Module' : 'Matakuliah'}
+                   {isEn ? 'Course' : 'Matakuliah'}
                  </label>
                  <select 
                    value={formData.courseId}
@@ -471,15 +472,15 @@ const GradeCard = () => {
 
               <div className="space-y-1.5">
                  <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">
-                   {isEn ? 'Passing Status' : 'Status Kelulusan'}
+                   {isEn ? 'Pass Status' : 'Status Kelulusan'}
                  </label>
                  <select 
                    value={formData.status}
                    onChange={(e) => setFormData({...formData, status: e.target.value})}
                    className="studelle-input appearance-none cursor-pointer bg-white border-studelle-emerald/10 text-xs h-10 py-2 px-3"
                  >
-                    <option value="Lulus (LL)">{isEn ? 'Passed (LL)' : 'Lulus (LL)'}</option>
-                    <option value="Tidak Lulus (TL)">{isEn ? 'Failed (TL)' : 'Tidak Lulus (TL)'}</option>
+                    <option value="Lulus (LL)">{isEn ? 'Pass (LL)' : 'Lulus (LL)'}</option>
+                    <option value="Tidak Lulus (TL)">{isEn ? 'Fail (TL)' : 'Tidak Lulus (TL)'}</option>
                  </select>
               </div>
 
@@ -515,7 +516,7 @@ const GradeCard = () => {
                     </div>
                     <div>
                        <h3 className="text-lg font-serif font-bold text-studelle-emerald leading-none">
-                         {isEn ? `Term ${activeSem}` : `Semester ${activeSem}`}
+                         {`Semester ${activeSem}`}
                        </h3>
                        <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
                          {isEn ? 'Integrated Academic System Verification' : 'Verifikasi Sistem Akademik Terintegrasi'}
@@ -541,11 +542,11 @@ const GradeCard = () => {
                     <thead>
                         <tr className="border-b border-studelle-emerald/10 text-studelle-emerald/60 text-[10px] font-bold tracking-wider uppercase bg-studelle-emerald/5">
                            <th className="px-4 py-3">{isEn ? 'CODE' : 'KODE'}</th>
-                           <th className="px-4 py-3">{isEn ? 'COURSE MODULE' : 'MATAKULIAH'}</th>
+                           <th className="px-4 py-3">{isEn ? 'COURSE TITLE' : 'MATAKULIAH'}</th>
                            <th className="px-4 py-3 text-center">{isEn ? 'CREDITS' : 'SKS'}</th>
                            <th className="px-4 py-3 text-center">{isEn ? 'GRADE' : 'NILAI'}</th>
-                           <th className="px-4 py-3 text-center">{isEn ? 'POINT' : 'BOBOT'}</th>
-                           <th className="px-4 py-3 text-center">{isEn ? 'QUALITY' : 'MUTU'}</th>
+                           <th className="px-4 py-3 text-center">{isEn ? 'GRADE PT' : 'BOBOT'}</th>
+                           <th className="px-4 py-3 text-center">{isEn ? 'QUALITY PTS' : 'MUTU'}</th>
                            <th className="px-4 py-3 text-center">{isEn ? 'STATUS' : 'KET'}</th>
                            <th className="px-4 py-3 text-right">{isEn ? 'ACTIONS' : 'AKSI'}</th>
                         </tr>
@@ -620,7 +621,7 @@ const GradeCard = () => {
                                   <GraduationCap size={48} />
                                </div>
                                <p className="text-xl font-serif font-medium text-studelle-emerald/40">
-                                 {isEn ? `No grade details recorded for Term ${activeSem}.` : `Belum ada rincian nilai di Semester ${activeSem}.`}
+                                 {isEn ? `No grade records for Semester ${activeSem}.` : `Belum ada rincian nilai di Semester ${activeSem}.`}
                                </p>
                             </td>
                          </tr>
@@ -634,7 +635,7 @@ const GradeCard = () => {
 
       <footer className="pt-12 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20">
-          MyUT Website — Personal Information Academic System (SIA) © 2026
+          MyUT — {isEn ? 'Academic Information System (SIA)' : 'Sistem Informasi Akademik (SIA)'} © 2026
         </p>
       </footer>
     </div>

@@ -37,9 +37,13 @@ export const ProfileAutoSync = () => {
           lastAutoSync: new Date().toISOString(),
         };
 
-        saveUserProfile(userId, updatedProfile).then(() => {
-          refreshProfile();
-        });
+        saveUserProfile(userId, updatedProfile)
+          .then(() => {
+            refreshProfile();
+          })
+          .catch((err) => {
+            console.warn('Profile auto-sync skipped:', err);
+          });
       }
     }
   }, [userId, profile, refreshProfile]);

@@ -14,6 +14,7 @@ import {
   finalizeUTPdfChrome,
   formatFacultyDisplay,
   formatStudyProgramDisplay,
+  formatUTSemesterDisplay,
   formatUTSignatureDate,
   prepareUTPdfAssets,
   runUTAutoTable,
@@ -35,7 +36,7 @@ const semesters = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const Transcript = () => {
   const { profile, user, userId } = useAuth();
-  const { language, t, translateCourseName } = useLanguage();
+  const { language, t, translateCourseName, translatePredikat } = useLanguage();
   const [grades, setGrades] = useState<any[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -124,21 +125,6 @@ const Transcript = () => {
   const ipk = totalSKS > 0 ? (totalPoints / totalSKS).toFixed(2) : "0.00";
   const semestersCount = new Set(grades.map(g => g.semester)).size || profile?.semester || 1;
 
-  const getPredikat = (ipk: number) => {
-    if (language === 'en') {
-      if (ipk >= 3.51) return "FIRST CLASS HONOURS (DISTINCTION)";
-      if (ipk >= 3.01) return "UPPER SECOND CLASS HONOURS (2:1)";
-      if (ipk >= 2.76) return "LOWER SECOND CLASS HONOURS (2:2)";
-      if (ipk >= 2.00) return "THIRD CLASS / PASS";
-      return "FAIL";
-    }
-    if (ipk >= 3.51) return "DENGAN PUJIAN (CUMLAUDE)";
-    if (ipk >= 3.01) return "SANGAT MEMUASKAN";
-    if (ipk >= 2.76) return "MEMUASKAN";
-    if (ipk >= 2.00) return "CUKUP";
-    return "KURANG";
-  };
-
   const [downloadingPDF, setDownloadingPDF] = useState(false);
 
   const handleDownloadPDF = async () => {
@@ -157,7 +143,7 @@ const Transcript = () => {
         (fullGradesForPDF.length > 0 ? Math.max(...fullGradesForPDF.map((g) => Number(g.semester) || 1)) : 1);
 
       drawUTHeader(doc, {
-        universityTitle: isEn ? 'INDONESIA OPEN UNIVERSITY' : 'UNIVERSITAS TERBUKA',
+        universityTitle: isEn ? 'CYBER UNIVERSITY OF INDONESIA' : 'UNIVERSITAS TERBUKA',
         docTitle: isEn ? 'ACADEMIC TRANSCRIPT' : 'TRANSKRIP NILAI AKADEMIK',
         subtitle: isEn
           ? 'Cumulative Study Achievement Record'
@@ -183,10 +169,12 @@ const Transcript = () => {
             label: isEn ? 'Faculty' : 'Fakultas',
             value: formatFacultyDisplay(profile?.faculty, isEn),
           },
-          { label: isEn ? 'Regional Off.' : 'UT Daerah', value: 'UT Makassar' },
+          { label: isEn ? 'Regional Ctr.' : 'UT Daerah', value: 'UT Makassar' },
           {
             label: isEn ? 'Scope' : 'Cakupan',
-            value: isEn ? `All Terms (Up to Term ${activeSem})` : `Semua Semester (s.d. Smt ${activeSem})`,
+            value: isEn
+              ? `Up to ${formatUTSemesterDisplay(activeSem)}`
+              : `s.d. ${formatUTSemesterDisplay(activeSem)}`,
           },
         ],
         44,
@@ -203,7 +191,7 @@ const Transcript = () => {
       const tIpk = tSks > 0 ? tPoints / tSks : 0;
 
       const tableHeaders = isEn
-        ? [['No', 'Term', 'Code', 'Course Title', 'SKS', 'Grade', 'Point', 'Quality', 'Status']]
+        ? [['No', 'Sem', 'Code', 'Course Title', 'Credits', 'Grade', 'Grade Pt', 'Quality Pts', 'Status']]
         : [['No', 'Smt', 'Kode MK', 'Nama Mata Kuliah', 'SKS', 'Nilai', 'Bobot', 'Mutu', 'Ket']];
 
       const bodyRows = fullGradesForPDF.map((g, idx) => {
@@ -217,7 +205,7 @@ const Transcript = () => {
 
         return [
           String(idx + 1),
-          isEn ? `T-${g.semester || '-'}` : `Smt ${g.semester || '-'}`,
+          isEn ? `Sem ${g.semester || '-'}` : `Smt ${g.semester || '-'}`,
           (g.courseCode || g.code || '-').toUpperCase(),
           displayName,
           String(sksVal),
@@ -234,30 +222,30 @@ const Transcript = () => {
         '',
         '',
         isEn
-          ? `Cumulative Total  (CGPA: ${tIpk.toFixed(2)})`
-          : `Total Kumulatif  (IPK: ${tIpk.toFixed(2)})`,
+          ? `Cumulative Total (CGPA: ${tIpk.toFixed(2)})`
+          : `Total Kumulatif (IPK: ${tIpk.toFixed(2)})`,
         String(tSks),
         '',
         '',
         tPoints.toFixed(2),
-        `${fullGradesForPDF.length} ${isEn ? 'Mod.' : 'MK'}`,
+        `${fullGradesForPDF.length} ${isEn ? 'Courses' : 'MK'}`,
       ]);
 
       runUTAutoTable(doc, {
         startY: cardEndY + 6,
         head: tableHeaders,
         body: bodyRows,
-        headStyles: { fontSize: 8 },
+        headStyles: { fontSize: 7.8 },
         bodyStyles: { fontSize: 7.8, cellPadding: { top: 2.3, bottom: 2.3, left: 2, right: 2 } },
         columnStyles: {
           0: { halign: 'center', cellWidth: 9 },
-          1: { halign: 'center', cellWidth: 14 },
-          2: { halign: 'center', cellWidth: 22 },
-          3: { halign: 'left', cellWidth: 68 },
-          4: { halign: 'center', cellWidth: 12 },
+          1: { halign: 'center', cellWidth: 13 },
+          2: { halign: 'center', cellWidth: 21 },
+          3: { halign: 'left', cellWidth: 64 },
+          4: { halign: 'center', cellWidth: 14 },
           5: { halign: 'center', cellWidth: 13, fontStyle: 'bold' },
-          6: { halign: 'right', cellWidth: 14 },
-          7: { halign: 'right', cellWidth: 15 },
+          6: { halign: 'right', cellWidth: 15 },
+          7: { halign: 'right', cellWidth: 18 },
           8: { halign: 'center', cellWidth: 15 },
         },
         didParseCell: (data) => {
@@ -269,11 +257,11 @@ const Transcript = () => {
       });
 
       const tableEndY = (doc as any).lastAutoTable?.finalY || cardEndY + 40;
-      const predikat = getPredikat(tIpk);
+      const predikat = translatePredikat(tIpk, language);
       const stripEndY = drawUTSummaryStrip(doc, tableEndY + 5, [
         {
           label: isEn ? 'CUMULATIVE CREDITS' : 'TOTAL SKS KUMULATIF',
-          value: `${tSks} SKS`,
+          value: `${tSks} ${isEn ? 'Credits' : 'SKS'}`,
         },
         {
           label: isEn ? 'TOTAL QUALITY POINTS' : 'TOTAL MUTU KUMULATIF',
@@ -284,7 +272,7 @@ const Transcript = () => {
           value: predikat,
         },
         {
-          label: isEn ? 'CUMULATIVE GPA (IPK)' : 'IP KUMULATIF (IPK)',
+          label: isEn ? 'CUMULATIVE GPA (CGPA)' : 'IP KUMULATIF (IPK)',
           value: tIpk.toFixed(2),
           highlight: true,
         },
@@ -293,7 +281,7 @@ const Transcript = () => {
       drawUTSignature(doc, {
         city: 'Makassar',
         dateStr: formatUTSignatureDate(isEn),
-        roleLabel: isEn ? 'Undergraduate Student,' : 'Mahasiswa,',
+        roleLabel: isEn ? 'Student,' : 'Mahasiswa,',
         name: studentName,
         nim: profile?.nim || '-',
         startY: stripEndY + 13,
@@ -318,7 +306,7 @@ const Transcript = () => {
         <div className="studelle-card p-10 flex flex-col justify-between min-h-[180px] relative overflow-hidden bg-studelle-emerald text-white group shadow-2xl border-none">
            <div className="relative z-10 space-y-2">
               <p className="text-[10px] font-bold tracking-[0.3em] opacity-50 uppercase">
-                {language === 'en' ? 'Cumulative GPA' : 'Indeks Prestasi Kumulatif'}
+                {language === 'en' ? 'Cumulative GPA (CGPA)' : 'Indeks Prestasi Kumulatif'}
               </p>
               <h4 className="text-7xl font-serif font-bold tracking-tighter">{ipk}</h4>
            </div>
@@ -358,7 +346,7 @@ const Transcript = () => {
            <Search size={22} className="text-studelle-emerald/30 ml-2" />
            <input 
              type="text" 
-             placeholder={language === 'en' ? 'Search course modules...' : 'Cari Matakuliah...'} 
+             placeholder={language === 'en' ? 'Search courses...' : 'Cari Matakuliah...'} 
              value={searchTerm}
              onChange={(e) => setSearchTerm(e.target.value)}
              className="bg-transparent border-none focus:ring-0 text-base font-medium text-studelle-emerald placeholder:text-studelle-emerald/30 w-full"
@@ -412,11 +400,11 @@ const Transcript = () => {
                 <thead>
                     <tr className="border-b border-studelle-emerald/10 text-studelle-emerald/60 text-[10px] font-bold tracking-wider uppercase bg-studelle-emerald/5">
                        <th className="px-4 py-3">{language === 'en' ? 'CODE' : 'KODE'}</th>
-                       <th className="px-4 py-3">{language === 'en' ? 'COURSE MODULE' : 'MATAKULIAH'}</th>
+                       <th className="px-4 py-3">{language === 'en' ? 'COURSE TITLE' : 'MATAKULIAH'}</th>
                        <th className="px-4 py-3 text-center">{language === 'en' ? 'CREDITS' : 'SKS'}</th>
                        <th className="px-4 py-3 text-center">{language === 'en' ? 'GRADE' : 'NILAI'}</th>
-                       <th className="px-4 py-3 text-center">{language === 'en' ? 'POINT' : 'BOBOT'}</th>
-                       <th className="px-4 py-3 text-center">{language === 'en' ? 'QUALITY' : 'MUTU'}</th>
+                       <th className="px-4 py-3 text-center">{language === 'en' ? 'GRADE PT' : 'BOBOT'}</th>
+                       <th className="px-4 py-3 text-center">{language === 'en' ? 'QUALITY PTS' : 'MUTU'}</th>
                        <th className="px-4 py-3 text-center">{language === 'en' ? 'STATUS' : 'KET'}</th>
                        <th className="px-4 py-3 text-right">{language === 'en' ? 'ACTIONS' : 'AKSI'}</th>
                     </tr>
@@ -450,7 +438,9 @@ const Transcript = () => {
                               </div>
                               {isEditing ? (
                                 <div className="flex items-center gap-2 mt-1">
-                                  <span className="text-[10px] font-bold text-studelle-emerald/50 uppercase">Sem:</span>
+                                  <span className="text-[10px] font-bold text-studelle-emerald/50 uppercase">
+                                    {language === 'en' ? 'Sem:' : 'Smt:'}
+                                  </span>
                                   <select 
                                     value={editFormData.semester || 1}
                                     onChange={(e) => setEditFormData({ ...editFormData, semester: parseInt(e.target.value) })}
@@ -566,7 +556,7 @@ const Transcript = () => {
 
       <footer className="pt-12 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20">
-          MyUT Website — Personal Information Academic System (SIA) © 2026
+          MyUT — {language === 'en' ? 'Academic Information System (SIA)' : 'Sistem Informasi Akademik (SIA)'} © 2026
         </p>
       </footer>
     </div>

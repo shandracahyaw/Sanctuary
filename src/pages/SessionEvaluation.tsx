@@ -232,10 +232,10 @@ const SessionEvaluation = () => {
     );
 
     drawUTHeader(doc, {
-      universityTitle: isEn ? 'INDONESIA OPEN UNIVERSITY' : 'UNIVERSITAS TERBUKA',
+      universityTitle: isEn ? 'CYBER UNIVERSITY OF INDONESIA' : 'UNIVERSITAS TERBUKA',
       docTitle: isEn ? 'ONLINE TUTORIAL EVALUATION REPORT' : 'LAPORAN EVALUASI TUTON & TMK',
       subtitle: isEn
-        ? `Term ${activeSem} — ${courseTitleDisplay} (${selectedCourse.code})`
+        ? `Semester ${activeSem} — ${courseTitleDisplay} (${selectedCourse.code})`
         : `Semester ${activeSem} — ${courseTitleDisplay} (${selectedCourse.code})`,
       programSubtitle: isEn
         ? 'Non-Face-to-Face Semester Package Programme (SIPAS NON-TTM)'
@@ -258,9 +258,9 @@ const SessionEvaluation = () => {
           label: isEn ? 'Faculty' : 'Fakultas',
           value: formatFacultyDisplay(profile?.faculty, isEn),
         },
-        { label: isEn ? 'Regional Off.' : 'UT Daerah', value: 'UT Makassar' },
+        { label: isEn ? 'Regional Ctr.' : 'UT Daerah', value: 'UT Makassar' },
         {
-          label: isEn ? 'Course Mod.' : 'Mata Kuliah',
+          label: isEn ? 'Course' : 'Mata Kuliah',
           value: `${selectedCourse.code} (${isBPro ? 'BPro' : 'Non-BPro'})`,
         },
       ],
@@ -274,14 +274,14 @@ const SessionEvaluation = () => {
     doc.setTextColor(...UT_COLORS.navy);
     doc.text(
       isEn
-        ? `Course Module: ${courseTitleDisplay} (${selectedCourse.code}) — Term ${activeSem}`
+        ? `Course: ${courseTitleDisplay} (${selectedCourse.code}) — Semester ${activeSem}`
         : `Mata Kuliah: ${courseTitleDisplay} (${selectedCourse.code}) — Semester ${activeSem}`,
       14,
       courseHeadingY
     );
 
     const tableHeaders = isEn
-      ? [['Session', 'Attendance (20%)', 'Tuton (30%)', isBPro ? 'TMK (100%)' : 'TMK (50%)', 'Session Mark']]
+      ? [['Session', 'Attendance (20%)', 'Tuton (30%)', isBPro ? 'TMK (100%)' : 'TMK (50%)', 'Weighted Score']]
       : [['Pertemuan', 'Kehadiran (20%)', 'Tuton (30%)', isBPro ? 'TMK (100%)' : 'TMK (50%)', 'Nilai Sesi']];
 
     const bodyRows: any[] = sessions.map((num) => {
@@ -303,7 +303,7 @@ const SessionEvaluation = () => {
     bodyRows.push([
       {
         content: isEn
-          ? 'Final Accumulated Module Mark (Contribution Total)'
+          ? 'Final Accumulated Course Score'
           : 'Akumulasi Nilai Akhir Mata Kuliah',
         colSpan: 4,
         styles: { halign: 'left' },
@@ -350,7 +350,7 @@ const SessionEvaluation = () => {
     drawUTSignature(doc, {
       city: 'Makassar',
       dateStr: formatUTSignatureDate(isEn),
-      roleLabel: isEn ? 'Undergraduate Student,' : 'Mahasiswa,',
+      roleLabel: isEn ? 'Student,' : 'Mahasiswa,',
       name: studentName,
       nim: profile?.nim || '-',
       startY: tableEndY + 14,
@@ -358,8 +358,8 @@ const SessionEvaluation = () => {
 
     finalizeUTPdfChrome(doc);
 
-    const filePrefix = isEn ? 'Evaluation_Report' : 'Evaluasi_Tuton';
-    doc.save(`${filePrefix}_${selectedCourse.code}_${(profile?.nim || studentName || 'Mahasiswa').replace(/\s+/g, '_')}.pdf`);
+    const filePrefix = isEn ? 'Tuton_Evaluation' : 'Evaluasi_Tuton';
+    doc.save(`${filePrefix}_${selectedCourse.code}_${(profile?.nim || studentName || 'Student').replace(/\s+/g, '_')}.pdf`);
   };
 
   const handleSubmit = async () => {
@@ -430,7 +430,7 @@ const SessionEvaluation = () => {
                   : "text-white/30 hover:text-white/60 hover:bg-white/5"
               )}
             >
-              {isEn ? `Term ${sem}` : `Semester ${sem}`}
+              {`Semester ${sem}`}
             </button>
           ))}
         </div>
@@ -456,7 +456,7 @@ const SessionEvaluation = () => {
           );
         }) : (
           <p className="text-sm font-medium tracking-widest text-white/20 py-4 italic">
-            {language === 'en' ? 'No courses registered in this term' : 'Belum ada matakuliah terdaftar di semester ini'}
+            {isEn ? 'No courses registered for this semester' : 'Belum ada matakuliah terdaftar di semester ini'}
           </p>
         )}
       </div>
@@ -493,14 +493,14 @@ const SessionEvaluation = () => {
                  <div className="flex items-center gap-10">
                     <div className="text-right">
                        <p className="text-xs font-bold tracking-[0.2em] text-white/30 mb-2 uppercase">
-                         {language === 'en' ? 'Est. Final Score' : 'Nilai Akhir Est.'}
+                         {isEn ? 'Est. Final Score' : 'Nilai Akhir Est.'}
                        </p>
                        <p className="text-6xl font-serif font-bold text-studelle-gold tracking-tighter">{selectedCourseAvg.toFixed(1)}</p>
                     </div>
                     <div className="h-16 w-px bg-white/10 hidden md:block" />
                     <div className="text-right">
                        <p className="text-xs font-bold tracking-[0.2em] text-white/30 mb-2 uppercase">
-                         {language === 'en' ? 'Term Average' : 'Sem. Avg'}
+                         {isEn ? 'Semester Average' : 'Rata-Rata Smt'}
                        </p>
                        <p className="text-4xl font-serif font-bold text-white tracking-tighter">{semesterAverage.toFixed(1)}</p>
                     </div>
@@ -516,12 +516,12 @@ const SessionEvaluation = () => {
                     <Plus size={18} />
                  </div>
                  <h3 className="text-lg font-serif font-bold text-studelle-emerald">
-                   {language === 'en' ? 'Assessment Score Entry' : 'Log Data Penilaian'}
+                   {isEn ? 'Assessment Score Entry' : 'Log Data Penilaian'}
                  </h3>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                <FieldGroup label={language === 'en' ? (isBPro ? 'Meeting' : 'Session') : 'Sesi'}>
+                <FieldGroup label={isEn ? (isBPro ? 'Meeting' : 'Session') : 'Sesi'}>
                    <select 
                      value={formData.session}
                      onChange={(e) => setFormData({...formData, session: parseInt(e.target.value)})}
@@ -529,7 +529,7 @@ const SessionEvaluation = () => {
                    >
                      {sessions.map(i => (
                        <option key={i} value={i}>
-                         {language === 'en' 
+                         {isEn 
                            ? `${isBPro ? 'Meeting' : 'Session'} ${i}` 
                            : `${isBPro ? 'Pertemuan' : 'Sesi'} ${i}`}
                        </option>
@@ -537,19 +537,19 @@ const SessionEvaluation = () => {
                    </select>
                 </FieldGroup>
                 
-                <FieldGroup label={language === 'en' ? 'Component Type' : 'Jenis'}>
+                <FieldGroup label={isEn ? 'Component' : 'Jenis'}>
                    <select 
                      value={formData.type}
                      onChange={(e) => setFormData({...formData, type: e.target.value})}
                      className="studelle-input appearance-none bg-white border-studelle-emerald/10 text-xs h-10 py-2 px-3"
                    >
-                     {!isBPro && <option value="Kehadiran">{language === 'en' ? 'Attendance' : 'Kehadiran'}</option>}
-                     {!isBPro && <option value="Tuton">{language === 'en' ? 'Tuton' : 'Tuton'}</option>}
-                     <option value="TMK">{language === 'en' ? 'Assignment (TMK)' : 'TMK'}</option>
+                     {!isBPro && <option value="Kehadiran">{isEn ? 'Attendance' : 'Kehadiran'}</option>}
+                     {!isBPro && <option value="Tuton">{isEn ? 'Tuton' : 'Tuton'}</option>}
+                     <option value="TMK">{isEn ? 'Assignment (TMK)' : 'TMK'}</option>
                    </select>
                 </FieldGroup>
 
-                <FieldGroup label={language === 'en' ? 'Mark (0-100)' : 'Nilai (0-100)'}>
+                <FieldGroup label={isEn ? 'Score (0–100)' : 'Nilai (0-100)'}>
                    <input 
                      type="number" 
                      value={formData.score}
@@ -574,7 +574,7 @@ const SessionEvaluation = () => {
                   className="w-full bg-[#002347] text-white hover:bg-[#001933] font-bold text-xs h-10 flex items-center justify-center gap-2 rounded-xl transition-all cursor-pointer shadow-md disabled:opacity-50"
                 >
                    {submitting ? <Loader2 size={16} className="animate-spin" /> : <Star size={16} />}
-                   <span>{language === 'en' ? 'Save Assessment' : 'Simpan'}</span>
+                   <span>{isEn ? 'Save Score' : 'Simpan'}</span>
                 </button>
               </div>
            </div>
@@ -584,7 +584,7 @@ const SessionEvaluation = () => {
               <div className="p-5 border-b border-studelle-emerald/5 bg-studelle-cream-light/30">
                  <h3 className="text-lg font-serif font-bold text-studelle-emerald leading-none tracking-tight">Performance Board</h3>
                  <p className="text-xs font-medium tracking-wide text-studelle-emerald/50 mt-1">
-                   {language === 'en' ? 'Detailed Academic Tutorial Session Breakdown' : 'Detail Evaluasi Sesi Akademik'}
+                   {isEn ? 'Detailed Academic Tutorial Session Breakdown' : 'Detail Evaluasi Sesi Akademik'}
                  </p>
               </div>
 
@@ -592,14 +592,14 @@ const SessionEvaluation = () => {
                  <table className="w-full text-left border-collapse">
                     <thead>
                        <tr className="bg-studelle-emerald/5 text-studelle-emerald/60 text-[10px] font-bold tracking-wider uppercase border-b border-studelle-emerald/10">
-                          <th className="px-4 py-3">{language === 'en' ? (isBPro ? 'MEETING' : 'SESSION') : (isBPro ? 'PERTEMUAN' : 'SESI')}</th>
-                          {!isBPro && <th className="px-4 py-3 text-center border-l border-studelle-emerald/5">{language === 'en' ? 'ATTENDANCE (20%)' : 'KEHADIRAN (20%)'}</th>}
-                          {!isBPro && <th className="px-4 py-3 text-center border-l border-studelle-emerald/5">{language === 'en' ? 'TUTON (30%)' : 'TUTON (30%)'}</th>}
+                          <th className="px-4 py-3">{isEn ? (isBPro ? 'MEETING' : 'SESSION') : (isBPro ? 'PERTEMUAN' : 'SESI')}</th>
+                          {!isBPro && <th className="px-4 py-3 text-center border-l border-studelle-emerald/5">{isEn ? 'ATTENDANCE (20%)' : 'KEHADIRAN (20%)'}</th>}
+                          {!isBPro && <th className="px-4 py-3 text-center border-l border-studelle-emerald/5">{isEn ? 'TUTON (30%)' : 'TUTON (30%)'}</th>}
                           <th className="px-4 py-3 text-center border-l border-studelle-emerald/5">
                             TMK {isBPro ? '(100%)' : '(50%)'}
                           </th>
-                          <th className="px-4 py-3 text-center border-l border-studelle-emerald/5 bg-studelle-gold/5">{language === 'en' ? 'WEIGHTED TOTAL' : 'AKUMULASI'}</th>
-                          <th className="px-4 py-3 text-right border-l border-studelle-emerald/5">{language === 'en' ? 'ACTIONS' : 'AKSI'}</th>
+                          <th className="px-4 py-3 text-center border-l border-studelle-emerald/5 bg-studelle-gold/5">{isEn ? 'WEIGHTED SCORE' : 'AKUMULASI'}</th>
+                          <th className="px-4 py-3 text-right border-l border-studelle-emerald/5">{isEn ? 'ACTIONS' : 'AKSI'}</th>
                        </tr>
                     </thead>
                     <tbody className="divide-y divide-studelle-emerald/5">
@@ -696,7 +696,7 @@ const SessionEvaluation = () => {
                        
                        <tr className="bg-studelle-emerald text-white font-serif">
                           <td className="px-4 py-3 text-xs font-bold" colSpan={isBPro ? 2 : 4}>
-                            {language === 'en' ? 'GRAND TOTAL FINAL MARK' : 'GRAND TOTAL NILAI AKHIR'}
+                            {isEn ? 'FINAL TUTON TOTAL SCORE' : 'GRAND TOTAL NILAI AKHIR'}
                           </td>
                           <td className="px-4 py-3 text-center text-lg font-bold text-studelle-gold bg-black/10 border-l border-white/10 tracking-tighter">
                             {grandTotal.toFixed(1)}
@@ -720,8 +720,8 @@ const SessionEvaluation = () => {
               <GraduationCap size={64} />
            </div>
            <p className="text-xl font-serif font-medium text-studelle-emerald/30 max-w-md mx-auto">
-             {language === 'en'
-               ? 'Please configure your courses in the Curriculum menu to begin tracking academic tutorial sessions.'
+             {isEn
+               ? 'Please add your courses in the Curriculum menu to begin tracking tutorial sessions.'
                : 'Tentukan matakuliah Anda di menu Kurikulum untuk memulai pemantauan sesi akademik.'}
            </p>
         </div>
@@ -729,7 +729,7 @@ const SessionEvaluation = () => {
 
       <footer className="pt-12 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20 uppercase">
-          MyUT Website — Personal Information Academic System (SIA) © 2026
+          MyUT — {isEn ? 'Academic Information System (SIA)' : 'Sistem Informasi Akademik (SIA)'} © 2026
         </p>
       </footer>
     </div>

@@ -19,6 +19,7 @@ import { useAuth } from '@/src/contexts/AuthContext';
 import { useSidebar } from '@/src/contexts/SidebarContext';
 import { useLanguage } from '@/src/contexts/LanguageContext';
 import { LanguageToggle } from '@/src/components/ui/LanguageToggle';
+import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { motion, AnimatePresence } from 'motion/react';
 
 export const Sidebar = ({ className }: { className?: string }) => {
@@ -27,7 +28,7 @@ export const Sidebar = ({ className }: { className?: string }) => {
   const { language, t } = useLanguage();
   const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
   const displayName = profile?.displayName || user?.displayName || 'User';
-  const photoURL = resolveProfilePhotoUrl(profile, user) || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=064e3b&color=fff`;
+  const photoURL = resolveProfilePhotoUrl(profile, user);
 
   const navItems = [
     { icon: LayoutDashboard, label: language === 'en' ? 'Dashboard' : 'Beranda', path: '/' },
@@ -61,7 +62,9 @@ export const Sidebar = ({ className }: { className?: string }) => {
             className="ml-2"
           >
             <h1 className="font-serif text-2xl font-bold text-studelle-gold tracking-tight leading-none">MyUT</h1>
-            <p className="text-[9px] text-studelle-gold/80 tracking-[0.05em] font-medium mt-1 uppercase">Personal Information Academic System (SIA)</p>
+            <p className="text-[9px] text-studelle-gold/80 tracking-[0.05em] font-medium mt-1 uppercase">
+              {language === 'en' ? 'Academic Information System (SIA)' : 'Sistem Informasi Akademik (SIA)'}
+            </p>
           </motion.div>
         )}
       </div>
@@ -114,12 +117,7 @@ export const Sidebar = ({ className }: { className?: string }) => {
           isCollapsed ? "justify-center" : "gap-4"
         )}>
           <div className="w-10 h-10 rounded-2xl overflow-hidden border border-white/20 bg-white/5 shrink-0 shadow-lg">
-            <img 
-              src={photoURL} 
-              alt="Profile" 
-              className="w-full h-full object-cover"
-              referrerPolicy="no-referrer"
-            />
+            <ProfileAvatar src={photoURL} alt="Profile" />
           </div>
           {!isCollapsed && (
             <motion.div 
@@ -129,7 +127,7 @@ export const Sidebar = ({ className }: { className?: string }) => {
             >
               <p className="text-xs font-bold text-white truncate">{displayName}</p>
               <p className="text-[9px] text-white/30 tracking-wider">
-                {language === 'en' ? 'Undergraduate' : 'Mahasiswa'}
+                {language === 'en' ? 'Student' : 'Mahasiswa'}
               </p>
             </motion.div>
           )}

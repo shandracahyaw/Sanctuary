@@ -331,8 +331,8 @@ const SubjectMap = () => {
       );
 
       drawUTHeader(doc, {
-        universityTitle: isEn ? 'INDONESIA OPEN UNIVERSITY' : 'UNIVERSITAS TERBUKA',
-        docTitle: isEn ? 'ACADEMIC SUBJECT FIELD MAP' : 'PETA BIDANG ILMU AKADEMIK',
+        universityTitle: isEn ? 'CYBER UNIVERSITY OF INDONESIA' : 'UNIVERSITAS TERBUKA',
+        docTitle: isEn ? 'ACADEMIC SUBJECT MAP' : 'PETA BIDANG ILMU AKADEMIK',
         subtitle: isAll
           ? isEn
             ? 'Comprehensive Summary Across All Subject Fields'
@@ -361,9 +361,9 @@ const SubjectMap = () => {
             label: isEn ? 'Faculty' : 'Fakultas',
             value: formatFacultyDisplay(profile?.faculty, isEn),
           },
-          { label: isEn ? 'Regional Off.' : 'UT Daerah', value: 'UT Makassar' },
+          { label: isEn ? 'Regional Ctr.' : 'UT Daerah', value: 'UT Makassar' },
           {
-            label: isEn ? 'Filter' : 'Kategori',
+            label: isEn ? 'Category' : 'Kategori',
             value: isAll ? (isEn ? 'All Fields' : 'Semua Bidang') : displayCategoryTitle,
           },
         ],
@@ -400,7 +400,7 @@ const SubjectMap = () => {
 
         return [
           String(index + 1),
-          isEn ? `T-${item.semester || 1}` : `Smt ${item.semester || 1}`,
+          isEn ? `Sem ${item.semester || 1}` : `Smt ${item.semester || 1}`,
           (item.courseCode || '-').toUpperCase(),
           courseTitle,
           String(sksNum),
@@ -428,28 +428,28 @@ const SubjectMap = () => {
         '',
         '',
         pdfTotalMutu.toFixed(2),
-        `${itemsToPrint.length} ${isEn ? 'Mod.' : 'MK'}`,
+        `${itemsToPrint.length} ${isEn ? 'Courses' : 'MK'}`,
       ]);
 
       const tableHeaders = isEn
-        ? [['No', 'Term', 'Code', 'Course Title', 'SKS', 'Grade', 'Point', 'Quality', 'Status']]
+        ? [['No', 'Sem', 'Code', 'Course Title', 'Credits', 'Grade', 'Grade Pt', 'Quality Pts', 'Status']]
         : [['No', 'Smt', 'Kode MK', 'Nama Mata Kuliah', 'SKS', 'Nilai', 'Bobot', 'Mutu', 'Ket']];
 
       runUTAutoTable(doc, {
         startY: cardEndY + 6,
         head: tableHeaders,
         body: bodyRows,
-        headStyles: { fontSize: 8 },
+        headStyles: { fontSize: 7.8 },
         bodyStyles: { fontSize: 7.8, cellPadding: { top: 2.3, bottom: 2.3, left: 2, right: 2 } },
         columnStyles: {
           0: { halign: 'center', cellWidth: 9 },
-          1: { halign: 'center', cellWidth: 14 },
-          2: { halign: 'center', cellWidth: 22 },
-          3: { halign: 'left', cellWidth: 68 },
-          4: { halign: 'center', cellWidth: 12 },
+          1: { halign: 'center', cellWidth: 13 },
+          2: { halign: 'center', cellWidth: 21 },
+          3: { halign: 'left', cellWidth: 64 },
+          4: { halign: 'center', cellWidth: 14 },
           5: { halign: 'center', cellWidth: 13, fontStyle: 'bold' },
-          6: { halign: 'right', cellWidth: 14 },
-          7: { halign: 'right', cellWidth: 15 },
+          6: { halign: 'right', cellWidth: 15 },
+          7: { halign: 'right', cellWidth: 18 },
           8: { halign: 'center', cellWidth: 15 },
         },
         didParseCell: (data) => {
@@ -464,7 +464,7 @@ const SubjectMap = () => {
       const stripEndY = drawUTSummaryStrip(doc, tableEndY + 5, [
         {
           label: isEn ? 'FIELD CREDITS' : 'TOTAL SKS BIDANG',
-          value: `${pdfTotalSKS} SKS (${itemsToPrint.length} ${isEn ? 'Courses' : 'MK'})`,
+          value: `${pdfTotalSKS} ${isEn ? 'Credits' : 'SKS'} (${itemsToPrint.length} ${isEn ? 'Courses' : 'MK'})`,
         },
         {
           label: isEn ? 'FIELD QUALITY POINTS' : 'TOTAL MUTU BIDANG',
@@ -473,7 +473,7 @@ const SubjectMap = () => {
         {
           label: isAll
             ? isEn
-              ? 'OVERALL MAP GPA'
+              ? 'OVERALL SUBJECT MAP GPA'
               : 'IP KUMULATIF PETA'
             : isEn
             ? 'SUBJECT FIELD GPA'
@@ -491,7 +491,7 @@ const SubjectMap = () => {
       drawUTSignature(doc, {
         city: 'Makassar',
         dateStr: formatUTSignatureDate(isEn),
-        roleLabel: isEn ? 'Undergraduate Student,' : 'Mahasiswa,',
+        roleLabel: isEn ? 'Student,' : 'Mahasiswa,',
         name: studentName,
         nim: profile?.nim || '-',
         startY: stripEndY + 13,
@@ -547,7 +547,7 @@ const SubjectMap = () => {
               <span className="text-xs font-bold text-studelle-emerald/60">{isEn ? 'Credits' : 'SKS'}</span>
               <span className="text-xs text-studelle-emerald/30">•</span>
               <span className="text-lg font-mono font-bold text-studelle-gold">{activeTotalMutu.toFixed(1)}</span>
-              <span className="text-[10px] text-studelle-emerald/60">{isEn ? 'Quality' : 'Mutu'}</span>
+              <span className="text-[10px] text-studelle-emerald/60">{isEn ? 'Quality Pts' : 'Mutu'}</span>
             </div>
             <p className="text-[11px] text-studelle-emerald/50 mt-1">
               {activeItems.length} {isEn ? 'Registered Courses' : 'Matakuliah Terdaftar'}
@@ -567,7 +567,7 @@ const SubjectMap = () => {
               {overallIP.toFixed(2)}
             </h3>
             <p className="text-[11px] text-studelle-emerald/50 mt-1">
-              Total {subjectMaps.length} {isEn ? 'Courses' : 'MK'} ({overallTotalSKS} {isEn ? 'Credits' : 'SKS'}, {overallTotalMutu.toFixed(1)} {isEn ? 'Quality' : 'Mutu'})
+              Total {subjectMaps.length} {isEn ? 'Courses' : 'MK'} ({overallTotalSKS} {isEn ? 'Credits' : 'SKS'}, {overallTotalMutu.toFixed(1)} {isEn ? 'Quality Pts' : 'Mutu'})
             </p>
           </div>
           <div className="flex flex-col gap-2 shrink-0">
@@ -630,7 +630,7 @@ const SubjectMap = () => {
                     "text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0",
                     isSelected ? "bg-white/20 text-white" : "bg-studelle-emerald/10 text-studelle-emerald"
                   )}>
-                    {count} {isEn ? 'Mod' : 'MK'}
+                    {count} {isEn ? 'Courses' : 'MK'}
                   </span>
                 </div>
 
@@ -690,7 +690,7 @@ const SubjectMap = () => {
               </option>
               {allAvailableCourses.map(c => (
                 <option key={c.id} value={c.id} className="bg-white text-slate-900 font-medium">
-                  [{isEn ? `Term ${c.semester || 1}` : `Smt ${c.semester || 1}`}] {c.code} - {translateCourseName(c.name || '', language)} ({c.sks} {isEn ? 'Cr' : 'SKS'})
+                  [{isEn ? `Sem ${c.semester || 1}` : `Smt ${c.semester || 1}`}] {c.code} - {translateCourseName(c.name || '', language)} ({c.sks} {isEn ? 'Credits' : 'SKS'})
                 </option>
               ))}
             </select>
@@ -720,7 +720,7 @@ const SubjectMap = () => {
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-1 space-y-1.5">
                 <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">
-                  {isEn ? 'Term' : 'Semester'}
+                  {isEn ? 'Semester' : 'Semester'}
                 </label>
                 <select
                   value={formData.semester}
@@ -729,7 +729,7 @@ const SubjectMap = () => {
                 >
                   {[1,2,3,4,5,6,7,8].map(s => (
                     <option key={s} value={s} className="bg-white text-slate-900 font-medium">
-                      {isEn ? `Term ${s}` : `Smt ${s}`}
+                      {isEn ? `Sem ${s}` : `Smt ${s}`}
                     </option>
                   ))}
                 </select>
@@ -757,7 +757,7 @@ const SubjectMap = () => {
               </label>
               <input
                 type="text"
-                placeholder={isEn ? "Full course module title" : "Nama lengkap matakuliah"}
+                placeholder={isEn ? "Full course title" : "Nama lengkap matakuliah"}
                 value={formData.courseName}
                 onChange={(e) => setFormData({ ...formData, courseName: e.target.value })}
                 className="studelle-input bg-white text-slate-900 text-xs"
@@ -786,7 +786,7 @@ const SubjectMap = () => {
 
               <div className="space-y-1.5">
                 <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">
-                  {isEn ? 'Grade Mark' : 'Grade / Nilai'}
+                  {isEn ? 'Grade' : 'Grade / Nilai'}
                 </label>
                 <select
                   value={formData.letterGrade}
@@ -804,7 +804,7 @@ const SubjectMap = () => {
             <div className="grid grid-cols-2 gap-3 pt-1">
               <div className="space-y-1.5">
                 <label className="text-[10px] font-bold uppercase tracking-wider text-studelle-emerald/60">
-                  {isEn ? 'Programme Category' : 'Kategori Program'}
+                  {isEn ? 'Course Category' : 'Kategori Program'}
                 </label>
                 <select
                   value={formData.categoryBPro}
@@ -864,7 +864,7 @@ const SubjectMap = () => {
                   <span>{translateBidangIlmu(selectedCategory, language)}</span>
                 </h3>
                 <p className="text-[11px] text-studelle-emerald/50 mt-0.5">
-                  {isEn ? 'Sorted Chronologically by Term & Course Code' : 'Diurutkan Alfabetis Berdasarkan Kode Matakuliah'}
+                  {isEn ? 'Sorted by Semester & Course Code' : 'Diurutkan Berdasarkan Semester & Kode Matakuliah'}
                 </p>
               </div>
 
@@ -920,13 +920,13 @@ const SubjectMap = () => {
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b-2 border-studelle-emerald/10 text-[10px] font-bold tracking-wider text-studelle-emerald/50 uppercase bg-studelle-emerald/5">
-                      <th className="py-3 px-3 text-center rounded-l-xl">{isEn ? 'Term' : 'Smt'}</th>
+                      <th className="py-3 px-3 text-center rounded-l-xl">{isEn ? 'Sem' : 'Smt'}</th>
                       <th className="py-3 px-3">{isEn ? 'Course Code' : 'Kode Matkul'}</th>
                       <th className="py-3 px-3">{isEn ? 'Course Title' : 'Nama Matkul'}</th>
                       <th className="py-3 px-2 text-center">{isEn ? 'Credits' : 'SKS'}</th>
-                      <th className="py-3 px-2 text-center">{isEn ? 'Grade' : 'Grade'}</th>
-                      <th className="py-3 px-2 text-center">{isEn ? 'Point' : 'Bobot'}</th>
-                      <th className="py-3 px-2 text-center">{isEn ? 'Quality' : 'Mutu'}</th>
+                      <th className="py-3 px-2 text-center">{isEn ? 'Grade' : 'Nilai'}</th>
+                      <th className="py-3 px-2 text-center">{isEn ? 'Grade Pt' : 'Bobot'}</th>
+                      <th className="py-3 px-2 text-center">{isEn ? 'Quality Pts' : 'Mutu'}</th>
                       <th className="py-3 px-2 text-center">{isEn ? 'Status' : 'Ket'}</th>
                       <th className="py-3 px-3 text-center rounded-r-xl">{isEn ? 'Actions' : 'Aksi'}</th>
                     </tr>
@@ -939,7 +939,7 @@ const SubjectMap = () => {
                       >
                         {/* Semester */}
                         <td className="py-3.5 px-3 text-center font-mono font-bold text-studelle-emerald/60">
-                          {isEn ? `Term ${item.semester || 1}` : `Smt ${item.semester || 1}`}
+                          {isEn ? `Sem ${item.semester || 1}` : `Smt ${item.semester || 1}`}
                         </td>
 
                         {/* Kode Matkul + Category Bubbles */}
@@ -1046,7 +1046,7 @@ const SubjectMap = () => {
                   <span>•</span>
                   <span>{isEn ? 'Total Credits:' : 'Total SKS:'} <strong className="font-mono text-studelle-gold">{activeTotalSKS}</strong></span>
                   <span>•</span>
-                  <span>{isEn ? 'Total Quality:' : 'Total Mutu:'} <strong className="font-mono text-studelle-gold">{activeTotalMutu.toFixed(2)}</strong></span>
+                  <span>{isEn ? 'Total Quality Pts:' : 'Total Mutu:'} <strong className="font-mono text-studelle-gold">{activeTotalMutu.toFixed(2)}</strong></span>
                 </div>
                 <div className="bg-studelle-emerald text-white px-4 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2">
                   <span className="text-studelle-gold">{isEn ? 'Field GPA:' : 'IP Bidang Ilmu:'}</span>

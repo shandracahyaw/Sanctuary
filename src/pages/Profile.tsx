@@ -6,10 +6,12 @@ import { saveUserProfile } from '@/src/services/firestoreService';
 import { cn, resolveProfilePhotoUrl } from '@/src/lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { PageHeader } from '@/src/components/ui/PageHeader';
+import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
+import { formatFacultyDisplay, formatStudyProgramDisplay } from '@/src/lib/utPdfTemplate';
 
 const Profile = () => {
   const { user, username, userId, profile, refreshProfile, logout, setProfileState } = useAuth();
-  const { language } = useLanguage();
+  const { language, translateStatus } = useLanguage();
   const isEn = language === 'en';
   const [submitting, setSubmitting] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -138,9 +140,6 @@ const Profile = () => {
 
   const resolvedPhoto = tempPhoto !== null ? tempPhoto : resolveProfilePhotoUrl(profile, user);
   const hasPhoto = Boolean(resolvedPhoto);
-  const displayAvatarSrc =
-    resolvedPhoto ||
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'User')}&background=064e3b&color=fff`;
 
   return (
     <div className="space-y-8 pb-16 pt-4">
@@ -161,11 +160,10 @@ const Profile = () => {
               onClick={handleImageClick}
               className="w-28 h-28 md:w-32 md:h-32 rounded-3xl bg-studelle-emerald-dark p-1 overflow-hidden shadow-xl rotate-1 transition-transform group-hover:rotate-0 duration-500 cursor-pointer"
             >
-              <img 
-                src={displayAvatarSrc} 
-                alt="Profile" 
-                className="w-full h-full object-cover rounded-2xl"
-                referrerPolicy="no-referrer"
+              <ProfileAvatar
+                src={resolvedPhoto}
+                alt="Profile"
+                className="rounded-2xl"
               />
               <div className="absolute inset-0 bg-studelle-emerald/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
                 {submitting ? <Loader2 size={24} className="text-white animate-spin" /> : <Camera size={24} className="text-white" />}
@@ -222,7 +220,7 @@ const Profile = () => {
                    NIM #{profile?.nim}
                  </span>
                  <span className="bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 rounded-lg text-[10px] font-bold tracking-wider">
-                   UPBJJ-UT MAKASSAR
+                   {isEn ? 'UT MAKASSAR (REGIONAL CENTRE)' : 'UPBJJ-UT MAKASSAR'}
                  </span>
               </div>
               <h1 className="text-3xl md:text-5xl font-serif font-bold text-studelle-emerald tracking-tight">
@@ -238,20 +236,20 @@ const Profile = () => {
            
            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <MiniStat 
-                label={isEn ? "Status" : "Status"} 
-                value={isEn ? (profile?.status === 'Aktif' ? 'Active' : profile?.status === 'Cuti' ? 'On Leave' : 'Inactive') : (profile?.status || 'Aktif')} 
+                label="Status" 
+                value={translateStatus(profile?.status || 'Aktif', language)} 
               />
               <MiniStat 
-                label={isEn ? "Term" : "Semester"} 
-                value={isEn ? `Term ${profile?.semester || 1}` : `Semester ${profile?.semester || 1}`} 
+                label="Semester" 
+                value={`Semester ${profile?.semester || 1}`} 
               />
               <MiniStat 
                 label={isEn ? "Faculty" : "Fakultas"} 
-                value={profile?.faculty || '-'} 
+                value={formatFacultyDisplay(profile?.faculty, isEn)} 
               />
               <MiniStat 
-                label={isEn ? "Programme of Study" : "Program Studi"} 
-                value={profile?.programStudy || '-'} 
+                label={isEn ? "Study Programme" : "Program Studi"} 
+                value={formatStudyProgramDisplay(profile?.programStudy, isEn)} 
               />
            </div>
         </div>
@@ -279,11 +277,11 @@ const Profile = () => {
               <InputGroup label="Username" value={formData.username} onChange={(v) => setFormData({...formData, username: v})} />
               <InputGroup label={isEn ? "Student ID (NIM)" : "Nomor Induk Mahasiswa (NIM)"} value={formData.nim} onChange={(v) => setFormData({...formData, nim: v})} />
               <InputGroup label={isEn ? "Faculty" : "Fakultas"} value={formData.faculty} onChange={(v) => setFormData({...formData, faculty: v})} />
-              <InputGroup label={isEn ? "Programme of Study" : "Program Studi"} value={formData.programStudy} onChange={(v) => setFormData({...formData, programStudy: v})} />
+              <InputGroup label={isEn ? "Study Programme" : "Program Studi"} value={formData.programStudy} onChange={(v) => setFormData({...formData, programStudy: v})} />
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                    <label className="text-[10px] font-bold tracking-wider text-studelle-emerald/70 uppercase ml-1">
-                     {isEn ? 'Term' : 'Semester'}
+                     Semester
                    </label>
                    <select 
                      value={formData.semester}
@@ -292,7 +290,7 @@ const Profile = () => {
                    >
                      {[1,2,3,4,5,6,7,8].map(s => (
                        <option key={s} value={s}>
-                         {isEn ? `Term ${s}` : `Semester ${s}`}
+                         {`Semester ${s}`}
                        </option>
                      ))}
                    </select>
@@ -429,7 +427,7 @@ const Profile = () => {
 
       <footer className="pt-8 border-t border-white/5 text-center">
         <p className="text-[11px] font-medium tracking-[0.1em] text-white/20">
-          MyUT Website — Personal Information Academic System (SIA) © 2026
+          MyUT — {isEn ? 'Academic Information System (SIA)' : 'Sistem Informasi Akademik (SIA)'} © 2026
         </p>
       </footer>
     </div>

@@ -5,6 +5,7 @@ import { LanguageToggle } from '@/src/components/ui/LanguageToggle';
 import { ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import { resolveProfilePhotoUrl } from '@/src/lib/utils';
+import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 
 interface PageHeaderProps {
   title: string;
@@ -16,12 +17,14 @@ const TITLE_TRANSLATIONS: Record<string, { id: string; en: string }> = {
   'dashboard': { id: 'Beranda', en: 'Dashboard' },
   'kurikulum': { id: 'Kurikulum', en: 'Academic Curriculum' },
   'informasi kurikulum': { id: 'Informasi Kurikulum', en: 'Academic Curriculum' },
+  'curriculum specification': { id: 'Informasi Kurikulum', en: 'Academic Curriculum' },
   'evaluasi tuton': { id: 'Evaluasi Tuton', en: 'Tuton Evaluation' },
   'evaluasi sesi': { id: 'Evaluasi Sesi', en: 'Session Evaluation' },
   'jadwal & evaluasi uas': { id: 'Jadwal & Evaluasi UAS', en: 'Examination Timetable & Results' },
   'jadwal & hasil uas': { id: 'Jadwal & Hasil UAS', en: 'Examination Timetable & Results' },
   'uas / ujian': { id: 'UAS / Ujian', en: 'Examinations' },
   'kartu hasil studi': { id: 'Kartu Hasil Studi', en: 'Semester Grade Report (KHS)' },
+  'academic grade card': { id: 'Kartu Hasil Studi', en: 'Semester Grade Report (KHS)' },
   'khs': { id: 'KHS', en: 'Semester Grade Report (KHS)' },
   'peta bidang ilmu': { id: 'Peta Bidang Ilmu', en: 'Academic Subject Map' },
   'transkrip nilai': { id: 'Transkrip Nilai', en: 'Academic Transcript' },
@@ -37,7 +40,7 @@ export const PageHeader = ({ title, showStatus = false }: PageHeaderProps) => {
   const { profile, user } = useAuth();
   const { language, formatAcademicDate } = useLanguage();
   const displayName = profile?.displayName || user?.displayName || 'User';
-  const photoURL = resolveProfilePhotoUrl(profile, user) || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=064e3b&color=fff`;
+  const photoURL = resolveProfilePhotoUrl(profile, user);
   const today = formatAcademicDate(new Date(), language);
 
   // Compute translated title if known (case-insensitive)
@@ -56,7 +59,15 @@ export const PageHeader = ({ title, showStatus = false }: PageHeaderProps) => {
         </div>
         {profile?.currentPhaseLabel && (
           <p className="text-[10px] font-black tracking-[0.3em] text-[#FDFBD3] uppercase italic ml-5 opacity-90">
-            {language === 'en' ? profile.currentPhaseLabel.replace(/PERIODE/gi, 'PERIOD').replace(/REGISTRASI/gi, 'REGISTRATION').replace(/EVALUASI/gi, 'EVALUATION') : profile.currentPhaseLabel}
+            {language === 'en'
+              ? profile.currentPhaseLabel
+                  .replace(/PERIODE/gi, 'PERIOD')
+                  .replace(/REGISTRASI/gi, 'REGISTRATION')
+                  .replace(/EVALUASI/gi, 'EVALUATION')
+                  .replace(/GANJIL/gi, 'ODD')
+                  .replace(/GENAP/gi, 'EVEN')
+                  .replace(/AKTIF/gi, 'ACTIVE')
+              : profile.currentPhaseLabel}
           </p>
         )}
       </div>
@@ -77,12 +88,7 @@ export const PageHeader = ({ title, showStatus = false }: PageHeaderProps) => {
           <ShieldCheck size={28} className="text-studelle-gold drop-shadow-md shrink-0" />
         ) : (
           <div className="w-12 h-12 rounded-2xl overflow-hidden border border-white/20 bg-white/5 shrink-0 shadow-xl ring-2 ring-studelle-emerald/20">
-            <img 
-              src={photoURL} 
-              alt="Profile" 
-              className="w-full h-full object-cover"
-              referrerPolicy="no-referrer"
-            />
+            <ProfileAvatar src={photoURL} alt="Profile" />
           </div>
         )}
       </motion.div>

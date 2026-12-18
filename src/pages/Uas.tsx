@@ -6,7 +6,18 @@ import { useAuth } from '@/src/contexts/AuthContext';
 import { useLanguage, translateCourseName } from '@/src/contexts/LanguageContext';
 import { addUasSchedule, subscribeUasSchedules, updateUasSchedule, deleteUasSchedule, subscribeCourses } from '@/src/services/firestoreService';
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import {
+  drawUTHeader,
+  drawUTIdentityCard,
+  drawUTSignature,
+  finalizeUTPdfChrome,
+  formatFacultyDisplay,
+  formatStudyProgramDisplay,
+  formatUTSignatureDate,
+  prepareUTPdfAssets,
+  runUTAutoTable,
+  styleUTSummaryRowCell,
+} from '@/src/lib/utPdfTemplate';
 
 const Uas = () => {
   const { profile, user, userId } = useAuth();
@@ -180,104 +191,131 @@ const Uas = () => {
   const handleDownloadPDF = async () => {
     try {
       const doc = new jsPDF();
-      const PRIMARY_COLOR = [0, 35, 71];
-      const TEXT_DARK = [20, 20, 20];
+      const studentName = profile?.displayName || user?.displayName || '-';
+      const { logoDataUrl, photoDataUrl } = await prepareUTPdfAssets(
+        profile?.photoURL || user?.photoURL,
+        studentName
+      );
 
-      // Header Bar
-      doc.setFillColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-      doc.rect(0, 0, 210, 38, 'F');
-      doc.setTextColor(255, 209, 0);
-      doc.setFont('times', 'bold');
-      doc.setFontSize(20);
-      doc.text('INDONESIA OPEN UNIVERSITY', 105, 18, { align: 'center' });
-      doc.setFontSize(8);
-      doc.text('Personal Information System Academic (SIA) - Transferred from MyUT Website', 105, 28, { align: 'center' });
+      drawUTHeader(doc, {
+        universityTitle: isEn ? 'INDONESIA OPEN UNIVERSITY' : 'UNIVERSITAS TERBUKA',
+        docTitle: isEn
+          ? 'FINAL EXAMINATION TIMETABLE & RESULTS (UAS)'
+          : 'JADWAL & HASIL UJIAN AKHIR SEMESTER (UAS)',
+        subtitle: isEn
+          ? `Exam Schedule and Score Recap — Term ${activeSem}`
+          : `Rekapitulasi Jadwal & Capaian Hasil Ujian Semester ${activeSem}`,
+        programSubtitle: isEn
+          ? 'Non-Face-to-Face Semester Package Programme (SIPAS NON-TTM)'
+          : 'Program Sistem Paket Semester Non Tatap Muka (SIPAS NON-TTM)',
+        logoDataUrl,
+      });
 
-      // Student Identity
-      const titleText = isEn 
-        ? 'FINAL EXAMINATION TIMETABLE & RESULTS'
-        : 'JADWAL & HASIL UJIAN AKHIR SEMESTER (UAS)';
-      const titleY = 52;
-      doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-      doc.setFont('times', 'bold');
-      doc.setFontSize(12);
-      doc.text(titleText, 14, titleY);
+      const cardEndY = drawUTIdentityCard(
+        doc,
+        [
+          { label: isEn ? 'Student ID' : 'NIM', value: profile?.nim || '-' },
+          { label: isEn ? 'Name' : 'Nama', value: studentName },
+          {
+            label: isEn ? 'Study Prog.' : 'Program Studi',
+            value: formatStudyProgramDisplay(profile?.programStudy, isEn),
+          },
+        ],
+        [
+          {
+            label: isEn ? 'Faculty' : 'Fakultas',
+            value: formatFacultyDisplay(profile?.faculty, isEn),
+          },
+          { label: isEn ? 'Regional Off.' : 'UT Daerah', value: 'UT Makassar' },
+          { label: isEn ? 'Term' : 'Semester', value: isEn ? `Term ${activeSem}` : `Semester ${activeSem}` },
+        ],
+        44,
+        photoDataUrl
+      );
 
-      doc.setFontSize(9);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-      doc.text(`${isEn ? 'Name' : 'Nama'}: ${(profile?.displayName || user?.displayName || '-').toUpperCase()}`, 14, titleY + 8);
-      doc.text(`${isEn ? 'Student ID' : 'NIM'}: ${profile?.nim || '-'}`, 14, titleY + 14);
-      doc.text(`Semester: ${activeSem}`, 120, titleY + 8);
-      doc.text(`${isEn ? 'Regional Centre' : 'UPBJJ-UT'}: MAKASSAR`, 120, titleY + 14);
+      let sumQuestions = 0;
+      let sumPct = 0;
 
-      // Table
-      const tableBody = currentSchedules.map((item, index) => {
+      const bodyRows: any[] = currentSchedules.map((item, index) => {
         const total = item.totalQuestions || 40;
         const correct = item.correctCount || 0;
         const percentage = total > 0 ? Math.round((correct / total) * 100) : 0;
-        const sessionLabel = isEn ? (item.session || '-').replace('Sesi', 'Session') : (item.session || '-');
-        const translatedName = isEn ? (translateCourseName(item.courseName || '', 'en') || item.courseName) : (item.courseName || '-');
+        sumQuestions += total;
+        sumPct += percentage;
+
+        const sessionLabel = isEn
+          ? (item.session || '-').replace('Sesi', 'Ses')
+          : item.session || '-';
+        const translatedName = isEn
+          ? translateCourseName(item.courseName || '', 'en') || item.courseName
+          : item.courseName || '-';
 
         return [
-          (index + 1).toString(),
+          String(index + 1),
           item.date || '-',
           sessionLabel,
           item.time || '-',
           item.location || '-',
-          item.courseCode || '-',
+          (item.courseCode || '-').toUpperCase(),
           translatedName,
-          total.toString(),
-          `${correct} / ${total} (${percentage}%)`
+          String(total),
+          `${correct}/${total} (${percentage}%)`,
         ];
       });
 
-      const tableHeaders = isEn 
-        ? [['NO', 'DATE', 'SESSION', 'TIME', 'VENUE', 'CODE', 'COURSE MODULE', 'QUESTIONS', 'RESULT']]
-        : [['NO', 'TANGGAL', 'SESI', 'WAKTU', 'LOKASI', 'KODE MK', 'NAMA MATAKULIAH', 'SOAL', 'HASIL']];
+      const avgPct = currentSchedules.length > 0 ? Math.round(sumPct / currentSchedules.length) : 0;
+      const summaryRowIdx = bodyRows.length;
+      bodyRows.push([
+        {
+          content: isEn
+            ? `Total Examined Modules: ${currentSchedules.length}`
+            : `Total Mata Kuliah Ujian: ${currentSchedules.length}`,
+          colSpan: 7,
+          styles: { halign: 'left' },
+        },
+        String(sumQuestions),
+        `${isEn ? 'Avg' : 'Rata'}: ${avgPct}%`,
+      ]);
 
-      autoTable(doc, {
-        startY: titleY + 20,
+      const tableHeaders = isEn
+        ? [['No', 'Date', 'Ses', 'Time', 'Venue', 'Code', 'Course Title', 'Qs', 'Result']]
+        : [['No', 'Tanggal', 'Sesi', 'Waktu', 'Lokasi', 'Kode MK', 'Nama Mata Kuliah', 'Soal', 'Hasil']];
+
+      runUTAutoTable(doc, {
+        startY: cardEndY + 6,
         head: tableHeaders,
-        body: tableBody,
-        headStyles: {
-          fillColor: PRIMARY_COLOR as any,
-          textColor: [255, 255, 255],
-          fontSize: 8,
-          fontStyle: 'bold',
-          halign: 'center'
-        },
-        bodyStyles: {
-          fontSize: 8,
-          textColor: TEXT_DARK as any
-        },
+        body: bodyRows,
+        headStyles: { fontSize: 7.8 },
+        bodyStyles: { fontSize: 7.5, cellPadding: { top: 2.3, bottom: 2.3, left: 1.6, right: 1.6 } },
         columnStyles: {
-          0: { halign: 'center', cellWidth: 10 },
-          1: { halign: 'center', cellWidth: 22 },
-          2: { halign: 'center', cellWidth: 16 },
-          3: { halign: 'center', cellWidth: 28 },
-          4: { halign: 'left', cellWidth: 24 },
-          5: { halign: 'center', cellWidth: 20 },
-          6: { halign: 'left', cellWidth: 42 },
-          7: { halign: 'center', cellWidth: 12 },
+          0: { halign: 'center', cellWidth: 8 },
+          1: { halign: 'center', cellWidth: 20 },
+          2: { halign: 'center', cellWidth: 14 },
+          3: { halign: 'center', cellWidth: 24 },
+          4: { halign: 'left', cellWidth: 22 },
+          5: { halign: 'center', cellWidth: 19 },
+          6: { halign: 'left', cellWidth: 43 },
+          7: { halign: 'center', cellWidth: 10 },
           8: { halign: 'center', cellWidth: 22 },
         },
-        margin: { left: 7, right: 7 }
+        didParseCell: (data) => {
+          styleUTSummaryRowCell(data, summaryRowIdx);
+        },
       });
 
-      // Footer
-      const finalY = (doc as any).lastAutoTable?.finalY || 120;
-      doc.setFontSize(8);
-      doc.setTextColor(100, 100, 100);
-      const footerDateStr = isEn 
-        ? new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-        : new Date().toLocaleDateString('id-ID');
-      const footerText = isEn 
-        ? `This official document was digitally generated on ${footerDateStr}`
-        : `Dokumen resmi ini dicetak secara digital pada ${footerDateStr}`;
-      doc.text(footerText, 14, finalY + 15);
+      const tableEndY = (doc as any).lastAutoTable?.finalY || cardEndY + 40;
+      drawUTSignature(doc, {
+        city: 'Makassar',
+        dateStr: formatUTSignatureDate(isEn),
+        roleLabel: isEn ? 'Undergraduate Student,' : 'Mahasiswa,',
+        name: studentName,
+        nim: profile?.nim || '-',
+        startY: tableEndY + 14,
+      });
 
-      doc.save(`MyUT_UAS_Semester_${activeSem}_${(profile?.displayName || 'Student').replace(/\s+/g, '_')}.pdf`);
+      finalizeUTPdfChrome(doc);
+
+      doc.save(`UAS_Semester_${activeSem}_${(profile?.nim || studentName || 'Student').replace(/\s+/g, '_')}.pdf`);
     } catch (err) {
       console.error('PDF generation error:', err);
     }

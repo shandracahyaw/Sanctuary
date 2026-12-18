@@ -17,7 +17,19 @@ import { useLanguage } from '@/src/contexts/LanguageContext';
 import { getCourses, addEvaluation, getEvaluations, updateEvaluation, deleteEvaluation } from '@/src/services/firestoreService';
 import { cn } from '@/src/lib/utils';
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import {
+  UT_COLORS,
+  drawUTHeader,
+  drawUTIdentityCard,
+  drawUTSignature,
+  finalizeUTPdfChrome,
+  formatFacultyDisplay,
+  formatStudyProgramDisplay,
+  formatUTSignatureDate,
+  prepareUTPdfAssets,
+  runUTAutoTable,
+  styleUTSummaryRowCell,
+} from '@/src/lib/utPdfTemplate';
 
 const semesters = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -209,190 +221,111 @@ const SessionEvaluation = () => {
 
   const handleDownloadPDF = async () => {
     if (!selectedCourse || !userId) return;
-    
+
     const doc = new jsPDF();
-    const PRIMARY_COLOR = [0, 35, 71]; // #002347 Dark Navy
-    const TEXT_DARK = [20, 20, 20];
-
-    // Helper to get image as data URL
-    const getImageData = (url: string): Promise<string> => {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.crossOrigin = 'Anonymous';
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0);
-          resolve(canvas.toDataURL('image/png'));
-        };
-        img.onerror = () => resolve(''); // Fallback to empty if error
-        img.src = url;
-      });
-    };
-
     const isEn = language === 'en';
-    const photoData = await getImageData(profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'U')}&background=064e3b&color=fff`);
-
-    // Header Background
-    doc.setFillColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.rect(0, 0, 210, 36, 'F');
-
-    // Header Text
-    doc.setTextColor(255, 209, 0);
-    doc.setFont("times", "bold");
-    doc.setFontSize(20);
-    doc.text("INDONESIA OPEN UNIVERSITY", 105, 18, { align: "center" });
-
-    doc.setFont("times", "bold");
-    doc.setFontSize(8);
-    doc.text(isEn
-      ? "Personal Information Academic System (SIA) - Tuton & Practical Assessment Progress"
-      : "Personal Information System Academic (SIA) - Transferred from MyUT Website",
-      105, 27, { align: "center" }
+    const studentName = profile?.displayName || user?.displayName || '-';
+    const courseTitleDisplay = translateCourseName(selectedCourse.name || '', language) || selectedCourse.name;
+    const { logoDataUrl, photoDataUrl } = await prepareUTPdfAssets(
+      profile?.photoURL || user?.photoURL,
+      studentName
     );
 
-    // Identity Section title
-    const idTitle = isEn ? "STUDENT ACADEMIC PROFILE" : "IDENTITAS MAHASISWA";
-    const titleY = 46; 
-
-    // Identity Content
-    const identityLabels = [
-      { label: isEn ? "FULL NAME" : "NAMA LENGKAP", value: (profile?.displayName || '-').toUpperCase() },
-      { label: isEn ? "STUDENT ID (NIM)" : "NIM / ID SISWA", value: (profile?.nim || '-') },
-      { label: isEn ? "FACULTY" : "FAKULTAS", value: (profile?.faculty || (isEn ? 'Not Set' : 'Fakultas Belum Set')) },
-      { label: isEn ? "STUDY PROGRAMME" : "PROGRAM STUDI", value: (profile?.programStudy || (isEn ? 'Not Set' : 'Prodi Belum Set')) },
-      { label: isEn ? "ACTIVE SEMESTER" : "SEMESTER AKTIF", value: `Semester ${activeSem}` },
-      { label: isEn ? "REGIONAL CENTRE" : "UPBJJ-UT DAERAH", value: "MAKASSAR" },
-    ];
-
-    const boxStartY = titleY + 4;
-    const boxHeight = 48;
-    const rowHeight = 6.5;
-    const verticalPadding = (boxHeight - ((identityLabels.length - 1) * rowHeight)) / 2;
-    const contentStartY = boxStartY + verticalPadding;
-
-    // Dimensions
-    const photoBoxWidth = 38;
-    const photoBoxX = 10;
-    const gap = 5;
-    const identityBoxX = photoBoxX + photoBoxWidth + gap;
-    const identityBoxWidth = 190 - photoBoxWidth - gap;
-
-    // Draw Boxes
-    doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.setLineWidth(0.5);
-    
-    // Photo Box (Left)
-    doc.rect(photoBoxX, boxStartY, photoBoxWidth, boxHeight, 'S');
-
-    // Identity Box (Right of photo)
-    doc.rect(identityBoxX, boxStartY, identityBoxWidth, boxHeight, 'S');
-
-    // Add Photo to Photo Box with Original Aspect Ratio
-    if (photoData) {
-      try {
-        const props = doc.getImageProperties(photoData);
-        const ratio = props.width / props.height;
-        let targetW = photoBoxWidth - 6;
-        let targetH = targetW / ratio;
-        
-        if (targetH > boxHeight - 6) {
-          targetH = boxHeight - 6;
-          targetW = targetH * ratio;
-        }
-        
-        const renderX = photoBoxX + (photoBoxWidth - targetW) / 2;
-        const renderY = boxStartY + (boxHeight - targetH) / 2;
-        doc.addImage(photoData, 'PNG', renderX, renderY, targetW, targetH, undefined, 'FAST');
-      } catch (e) {
-        doc.addImage(photoData, 'PNG', photoBoxX + 3, boxStartY + 3, photoBoxWidth - 6, boxHeight - 6, undefined, 'FAST');
-      }
-    }
-
-    doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.setFont("times", "bold");
-    doc.setFontSize(11);
-    doc.text(idTitle, identityBoxX + 4, titleY);
-    const idTitleWidth = doc.getTextWidth(idTitle);
-    doc.line(identityBoxX + 4, titleY + 1.5, identityBoxX + 4 + idTitleWidth, titleY + 1.5);
-
-    doc.setFontSize(9);
-    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-
-    const labelColumnWidth = 40;
-    const colonWidth = 3;
-    identityLabels.forEach((item, i) => {
-      doc.setFont("times", "bold");
-      doc.text(item.label, identityBoxX + 4, contentStartY + (i * rowHeight));
-      doc.text(":", identityBoxX + 4 + labelColumnWidth, contentStartY + (i * rowHeight));
-      doc.setFont("times", "normal");
-      
-      const maxWidth = identityBoxWidth - labelColumnWidth - colonWidth - 6;
-      doc.text(item.value, identityBoxX + 4 + labelColumnWidth + colonWidth, contentStartY + (i * rowHeight), { maxWidth });
+    drawUTHeader(doc, {
+      universityTitle: isEn ? 'INDONESIA OPEN UNIVERSITY' : 'UNIVERSITAS TERBUKA',
+      docTitle: isEn ? 'ONLINE TUTORIAL EVALUATION REPORT' : 'LAPORAN EVALUASI TUTON & TMK',
+      subtitle: isEn
+        ? `Term ${activeSem} — ${courseTitleDisplay} (${selectedCourse.code})`
+        : `Semester ${activeSem} — ${courseTitleDisplay} (${selectedCourse.code})`,
+      programSubtitle: isEn
+        ? 'Non-Face-to-Face Semester Package Programme (SIPAS NON-TTM)'
+        : 'Program Sistem Paket Semester Non Tatap Muka (SIPAS NON-TTM)',
+      logoDataUrl,
     });
 
-    // Content End Y for next section
-    const contentEndY = boxStartY + boxHeight;
+    const cardEndY = drawUTIdentityCard(
+      doc,
+      [
+        { label: isEn ? 'Student ID' : 'NIM', value: profile?.nim || '-' },
+        { label: isEn ? 'Name' : 'Nama', value: studentName },
+        {
+          label: isEn ? 'Study Prog.' : 'Program Studi',
+          value: formatStudyProgramDisplay(profile?.programStudy, isEn),
+        },
+      ],
+      [
+        {
+          label: isEn ? 'Faculty' : 'Fakultas',
+          value: formatFacultyDisplay(profile?.faculty, isEn),
+        },
+        { label: isEn ? 'Regional Off.' : 'UT Daerah', value: 'UT Makassar' },
+        {
+          label: isEn ? 'Course Mod.' : 'Mata Kuliah',
+          value: `${selectedCourse.code} (${isBPro ? 'BPro' : 'Non-BPro'})`,
+        },
+      ],
+      44,
+      photoDataUrl
+    );
 
-    // Course Section title
-    const sectionTitleY = contentEndY + 12;
-    
-    doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.setFont("times", "bold");
-    doc.setFontSize(11);
-    const courseTitleDisplay = translateCourseName(selectedCourse.name || '', language) || selectedCourse.name;
-    const courseHeaderLabel = isEn 
-      ? `COURSE MODULE: ${courseTitleDisplay} (${selectedCourse.code})`
-      : `MATAKULIAH: ${selectedCourse.name} (${selectedCourse.code})`;
-    doc.text(courseHeaderLabel, 12, sectionTitleY);
-    doc.line(12, sectionTitleY + 1.5, 12 + doc.getTextWidth(courseHeaderLabel), sectionTitleY + 1.5);
+    const courseHeadingY = cardEndY + 7;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...UT_COLORS.navy);
+    doc.text(
+      isEn
+        ? `Course Module: ${courseTitleDisplay} (${selectedCourse.code}) — Term ${activeSem}`
+        : `Mata Kuliah: ${courseTitleDisplay} (${selectedCourse.code}) — Semester ${activeSem}`,
+      14,
+      courseHeadingY
+    );
 
-    // Table
     const tableHeaders = isEn
-      ? [['SESSION', 'ATTENDANCE (20%)', 'TUTON (30%)', isBPro ? 'TMK (100%)' : 'TMK (50%)', 'SESSION TOTAL']]
-      : [['PERTEMUAN', 'KEHADIRAN (20%)', 'TUTON (30%)', isBPro ? 'TMK (100%)' : 'TMK (50%)', 'NILAI SESI']];
+      ? [['Session', 'Attendance (20%)', 'Tuton (30%)', isBPro ? 'TMK (100%)' : 'TMK (50%)', 'Session Mark']]
+      : [['Pertemuan', 'Kehadiran (20%)', 'Tuton (30%)', isBPro ? 'TMK (100%)' : 'TMK (50%)', 'Nilai Sesi']];
 
-    autoTable(doc, {
-      startY: sectionTitleY + 6,
-      head: tableHeaders,
-      body: sessions.map(num => {
-        const kehAvail = isKehadiranAvailable(num);
-        const tutAvail = isTutonAvailable(num);
-        const tmkAvail = isTMKAvailable(num);
-        const sessAccum = calculateSessionAccumulation(num);
+    const bodyRows: any[] = sessions.map((num) => {
+      const kehAvail = isKehadiranAvailable(num);
+      const tutAvail = isTutonAvailable(num);
+      const tmkAvail = isTMKAvailable(num);
+      const sessAccum = calculateSessionAccumulation(num);
 
-        return [
-          isEn ? `Session ${num}` : `Pertemuan ${num}`,
-          kehAvail ? (getScoreFromList(evaluations, num, 'Kehadiran') || 0).toFixed(1) : '',
-          tutAvail ? (getScoreFromList(evaluations, num, 'Tuton') || 0).toFixed(1) : '',
-          tmkAvail ? (getScoreFromList(evaluations, num, 'TMK') || 0).toFixed(1) : '',
-          (sessAccum > 0) ? sessAccum.toFixed(1) : ''
-        ];
-      }),
-      headStyles: { 
-        fillColor: PRIMARY_COLOR as any, 
-        textColor: 255, 
-        halign: 'center', 
-        fontStyle: 'bold', 
-        font: 'times', 
-        fontSize: 9, 
-        cellPadding: 3
+      return [
+        isEn ? `Session ${num}` : `Pertemuan ${num}`,
+        kehAvail ? (getScoreFromList(evaluations, num, 'Kehadiran') || 0).toFixed(1) : '',
+        tutAvail ? (getScoreFromList(evaluations, num, 'Tuton') || 0).toFixed(1) : '',
+        tmkAvail ? (getScoreFromList(evaluations, num, 'TMK') || 0).toFixed(1) : '',
+        sessAccum > 0 ? sessAccum.toFixed(1) : '',
+      ];
+    });
+
+    const summaryRowIdx = bodyRows.length;
+    bodyRows.push([
+      {
+        content: isEn
+          ? 'Final Accumulated Module Mark (Contribution Total)'
+          : 'Akumulasi Nilai Akhir Mata Kuliah',
+        colSpan: 4,
+        styles: { halign: 'left' },
       },
-      bodyStyles: { 
-        textColor: TEXT_DARK as any, 
-        font: 'times', 
-        fontSize: 9, 
-        halign: 'center',
-        cellPadding: 3,
-        lineWidth: 0.1,
-        lineColor: [200, 200, 200]
+      grandTotal.toFixed(1),
+    ]);
+
+    runUTAutoTable(doc, {
+      startY: courseHeadingY + 3.5,
+      head: tableHeaders,
+      body: bodyRows,
+      columnStyles: {
+        0: { halign: 'left', cellWidth: 42 },
+        1: { halign: 'center', cellWidth: 35 },
+        2: { halign: 'center', cellWidth: 35 },
+        3: { halign: 'center', cellWidth: 35 },
+        4: { halign: 'center', cellWidth: 35, fontStyle: 'bold' },
       },
       didParseCell: (data: any) => {
-        if (data.section === 'body') {
+        if (data.section === 'body' && data.row.index < sessions.length) {
           const colIndex = data.column.index;
-          const sessionNum = data.row.index + 1; // 1..8
+          const sessionNum = data.row.index + 1;
 
           const kehAvail = isKehadiranAvailable(sessionNum);
           const tutAvail = isTutonAvailable(sessionNum);
@@ -405,61 +338,28 @@ const SessionEvaluation = () => {
           if (colIndex === 4 && (isBPro ? !tmkAvail : false)) isNA = true;
 
           if (isNA) {
-            data.cell.styles.fillColor = [254, 240, 138]; // Yellow #FEF08A
-            data.cell.text = ['']; // Empty text, no 0.0 or dash (-)
+            data.cell.styles.fillColor = UT_COLORS.yellowNA;
+            data.cell.text = [''];
           }
         }
+        styleUTSummaryRowCell(data, summaryRowIdx);
       },
-      alternateRowStyles: { fillColor: [255, 255, 255] },
-      styles: { valign: 'middle' },
-      columnStyles: {
-        0: { halign: 'left', cellWidth: 42 },
-        1: { halign: 'center', cellWidth: 36 },
-        2: { halign: 'center', cellWidth: 36 },
-        3: { halign: 'center', cellWidth: 36 },
-        4: { halign: 'center', cellWidth: 36 },
-      },
-      margin: { left: 12, right: 12 }
     });
 
-    // Accumulation Box
-    const finalY = (doc as any).lastAutoTable.finalY;
-    const accumY = finalY + 6;
-    doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.setLineWidth(0.6);
-    doc.setFillColor(248, 250, 252);
-    doc.rect(12, accumY, 186, 14, 'DF');
-    
-    doc.setFont("times", "bold");
-    doc.setFontSize(11);
-    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-    const accumLabel = isEn 
-      ? `FINAL ACCUMULATED MODULE MARK: ${grandTotal.toFixed(1)}`
-      : `AKUMULASI NILAI AKHIR MATAKULIAH: ${grandTotal.toFixed(1)}`;
-    doc.text(accumLabel, 105, accumY + 9, { align: "center" });
+    const tableEndY = (doc as any).lastAutoTable?.finalY || courseHeadingY + 75;
+    drawUTSignature(doc, {
+      city: 'Makassar',
+      dateStr: formatUTSignatureDate(isEn),
+      roleLabel: isEn ? 'Undergraduate Student,' : 'Mahasiswa,',
+      name: studentName,
+      nim: profile?.nim || '-',
+      startY: tableEndY + 14,
+    });
 
-    // Dynamic Box for Table & Accumulation
-    const outerBoxY = sectionTitleY - 6;
-    const outerBoxBottom = accumY + 14 + 5;
-    const outerBoxHeight = outerBoxBottom - outerBoxY;
-    doc.setDrawColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
-    doc.setLineWidth(0.5);
-    doc.rect(7, outerBoxY, 196, outerBoxHeight, 'S');
+    finalizeUTPdfChrome(doc);
 
-    // Footer
-    doc.setFontSize(8);
-    doc.setTextColor(150, 150, 150);
-    doc.setFont("times", "normal");
-    const now = new Date();
-    const dateStr = now.toLocaleDateString(isEn ? 'en-GB' : 'id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const timeStr = now.toLocaleTimeString(isEn ? 'en-GB' : 'id-ID', { hour: '2-digit', minute: '2-digit' });
-    const footerMsg = isEn 
-      ? `This document was generated automatically via MyUT Website on: ${dateStr} at ${timeStr}`
-      : `Dokumen ini dicetak secara otomatis melalui MyUT Website pada: ${dateStr} pukul ${timeStr}`;
-    doc.text(footerMsg, 105, 282, { align: "center" });
-
-    const filePrefix = isEn ? 'Evaluation_Report' : 'Laporan_Evaluasi';
-    doc.save(`${filePrefix}_${selectedCourse.code}_${profile?.displayName?.replace(/\s+/g, '_')}.pdf`);
+    const filePrefix = isEn ? 'Evaluation_Report' : 'Evaluasi_Tuton';
+    doc.save(`${filePrefix}_${selectedCourse.code}_${(profile?.nim || studentName || 'Mahasiswa').replace(/\s+/g, '_')}.pdf`);
   };
 
   const handleSubmit = async () => {

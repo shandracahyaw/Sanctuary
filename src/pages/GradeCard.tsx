@@ -14,7 +14,7 @@ import {
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useLanguage } from '@/src/contexts/LanguageContext';
 import { subscribeCourses, addGrade, subscribeGrades, deleteGrade, updateGrade } from '@/src/services/firestoreService';
-import { cn } from '@/src/lib/utils';
+import { cn, resolveProfilePhotoUrl } from '@/src/lib/utils';
 import jsPDF from 'jspdf';
 import {
   drawUTHeader,
@@ -187,7 +187,7 @@ const GradeCard = () => {
       const doc = new jsPDF();
       const studentName = profile?.displayName || user?.displayName || '-';
       const { logoDataUrl, photoDataUrl } = await prepareUTPdfAssets(
-        profile?.photoURL || user?.photoURL,
+        resolveProfilePhotoUrl(profile, user),
         studentName
       );
 

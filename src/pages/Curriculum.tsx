@@ -4,7 +4,7 @@ import { Plus, Trash2, Edit3, BookMarked, GraduationCap, Loader2 } from 'lucide-
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useLanguage } from '@/src/contexts/LanguageContext';
 import { subscribeCourses, addCourse, updateCourse, deleteCourse } from '@/src/services/firestoreService';
-import { cn } from '@/src/lib/utils';
+import { cn, resolveProfilePhotoUrl } from '@/src/lib/utils';
 import jsPDF from 'jspdf';
 import {
   drawUTHeader,
@@ -61,13 +61,13 @@ const Curriculum = () => {
     const isEn = language === 'en';
     const studentName = profile?.displayName || user?.displayName || '-';
     const { logoDataUrl, photoDataUrl } = await prepareUTPdfAssets(
-      profile?.photoURL || user?.photoURL,
+      resolveProfilePhotoUrl(profile, user),
       studentName
     );
 
     drawUTHeader(doc, {
       universityTitle: isEn ? 'INDONESIA OPEN UNIVERSITY' : 'UNIVERSITAS TERBUKA',
-      docTitle: isEn ? 'CURRICULUM STRUCTURE SPECIFICATION' : 'STRUKTUR KURIKULUM MATA KULIAH',
+      docTitle: isEn ? 'STUDY PLAN CARD (KRS)' : 'KARTU RENCANA STUDI (KRS)',
       subtitle: isEn
         ? `Registered Course Modules — Term ${activeSem}`
         : `Daftar Mata Kuliah Terdaftar — Semester ${activeSem}`,

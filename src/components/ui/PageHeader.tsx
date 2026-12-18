@@ -4,6 +4,7 @@ import { useLanguage } from '@/src/contexts/LanguageContext';
 import { LanguageToggle } from '@/src/components/ui/LanguageToggle';
 import { ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
+import { resolveProfilePhotoUrl } from '@/src/lib/utils';
 
 interface PageHeaderProps {
   title: string;
@@ -36,7 +37,7 @@ export const PageHeader = ({ title, showStatus = false }: PageHeaderProps) => {
   const { profile, user } = useAuth();
   const { language, formatAcademicDate } = useLanguage();
   const displayName = profile?.displayName || user?.displayName || 'User';
-  const photoURL = profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=064e3b&color=fff`;
+  const photoURL = resolveProfilePhotoUrl(profile, user) || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=064e3b&color=fff`;
   const today = formatAcademicDate(new Date(), language);
 
   // Compute translated title if known (case-insensitive)

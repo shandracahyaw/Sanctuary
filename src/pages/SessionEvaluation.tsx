@@ -15,7 +15,7 @@ import {
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useLanguage } from '@/src/contexts/LanguageContext';
 import { getCourses, addEvaluation, getEvaluations, updateEvaluation, deleteEvaluation } from '@/src/services/firestoreService';
-import { cn } from '@/src/lib/utils';
+import { cn, resolveProfilePhotoUrl } from '@/src/lib/utils';
 import jsPDF from 'jspdf';
 import {
   UT_COLORS,
@@ -227,7 +227,7 @@ const SessionEvaluation = () => {
     const studentName = profile?.displayName || user?.displayName || '-';
     const courseTitleDisplay = translateCourseName(selectedCourse.name || '', language) || selectedCourse.name;
     const { logoDataUrl, photoDataUrl } = await prepareUTPdfAssets(
-      profile?.photoURL || user?.photoURL,
+      resolveProfilePhotoUrl(profile, user),
       studentName
     );
 

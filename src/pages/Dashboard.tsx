@@ -5,7 +5,7 @@ import { useAuth } from '@/src/contexts/AuthContext';
 import { useLanguage } from '@/src/contexts/LanguageContext';
 import { PageHeader } from '@/src/components/ui/PageHeader';
 import { subscribeCourses, subscribeGrades, getEvaluations } from '@/src/services/firestoreService';
-import { cn } from '@/src/lib/utils';
+import { cn, resolveProfilePhotoUrl } from '@/src/lib/utils';
 import { 
   ResponsiveContainer, 
   ComposedChart, 
@@ -278,7 +278,7 @@ const Dashboard = () => {
             <div className="relative">
               <div className="w-36 h-36 rounded-3xl bg-studelle-emerald-dark p-1 overflow-hidden shadow-2xl rotate-3">
                 <img 
-                  src={profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'User')}&background=0055a5&color=fff`} 
+                  src={resolveProfilePhotoUrl(profile, user) || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'User')}&background=0055a5&color=fff`} 
                   alt="Profile" 
                   className="w-full h-full object-cover rounded-2xl"
                   referrerPolicy="no-referrer"

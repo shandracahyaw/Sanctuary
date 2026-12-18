@@ -74,10 +74,10 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
 export const saveUserProfile = async (userId: string, data: any) => {
   const path = `users/${userId}`;
   try {
+    const { createdAt: _ignoredCreatedAt, updatedAt: _ignoredUpdatedAt, ...cleanData } = data || {};
     await setDoc(doc(db, path), {
-      ...data,
+      ...cleanData,
       updatedAt: serverTimestamp(),
-      ...(data.createdAt ? {} : { createdAt: serverTimestamp() })
     }, { merge: true });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);

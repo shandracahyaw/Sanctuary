@@ -14,7 +14,7 @@ import {
   Heart,
   ChevronLeft
 } from 'lucide-react';
-import { cn } from '@/src/lib/utils';
+import { cn, resolveProfilePhotoUrl } from '@/src/lib/utils';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useSidebar } from '@/src/contexts/SidebarContext';
 import { useLanguage } from '@/src/contexts/LanguageContext';
@@ -27,7 +27,7 @@ export const Sidebar = ({ className }: { className?: string }) => {
   const { language, t } = useLanguage();
   const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
   const displayName = profile?.displayName || user?.displayName || 'User';
-  const photoURL = profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=064e3b&color=fff`;
+  const photoURL = resolveProfilePhotoUrl(profile, user) || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=064e3b&color=fff`;
 
   const navItems = [
     { icon: LayoutDashboard, label: language === 'en' ? 'Dashboard' : 'Beranda', path: '/' },

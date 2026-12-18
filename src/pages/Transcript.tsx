@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Award, GraduationCap, FileText, Star, Loader2, Search, Filter, Edit3, Trash2, X, Check } from 'lucide-react';
 import { PageHeader } from '@/src/components/ui/PageHeader';
-import { cn } from '@/src/lib/utils';
+import { cn, resolveProfilePhotoUrl } from '@/src/lib/utils';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useLanguage } from '@/src/contexts/LanguageContext';
 import { subscribeGrades, deleteGrade, updateGrade, subscribeCourses } from '@/src/services/firestoreService';
@@ -148,7 +148,7 @@ const Transcript = () => {
       const doc = new jsPDF();
       const studentName = profile?.displayName || user?.displayName || '-';
       const { logoDataUrl, photoDataUrl } = await prepareUTPdfAssets(
-        profile?.photoURL || user?.photoURL,
+        resolveProfilePhotoUrl(profile, user),
         studentName
       );
       const fullGradesForPDF = getFullGrades();

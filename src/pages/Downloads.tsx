@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { PageHeader } from '@/src/components/ui/PageHeader';
 import { Download, BookOpen, FileSpreadsheet, FileText, ClipboardCheck, Info, Loader2, Layers, ChevronDown, CalendarCheck } from 'lucide-react';
-import { cn } from '@/src/lib/utils';
+import { cn, resolveProfilePhotoUrl } from '@/src/lib/utils';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useLanguage } from '@/src/contexts/LanguageContext';
 import { IndonesiaFlagIcon, BritishFlagIcon } from '@/src/components/ui/LanguageToggle';
@@ -79,7 +79,7 @@ const Downloads = () => {
       const sem = selectedSemesters[type] || 1;
       const studentDisplayName = profile?.displayName || user?.displayName || '-';
       const { logoDataUrl, photoDataUrl } = await prepareUTPdfAssets(
-        profile?.photoURL || user?.photoURL,
+        resolveProfilePhotoUrl(profile, user),
         studentDisplayName
       );
 
@@ -134,7 +134,7 @@ const Downloads = () => {
       if (type === 'ARSIP_01') {
         // 1. Kurikulum
         const cardEndY = renderDocBannerAndCard(
-          isEn ? 'CURRICULUM STRUCTURE SPECIFICATION' : 'STRUKTUR KURIKULUM MATA KULIAH',
+          isEn ? 'STUDY PLAN CARD (KRS)' : 'KARTU RENCANA STUDI (KRS)',
           isEn
             ? `Registered Course Modules — Term ${sem}`
             : `Daftar Mata Kuliah Terdaftar — Semester ${sem}`,

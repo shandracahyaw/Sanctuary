@@ -12,34 +12,31 @@ export const ProfileAutoSync = () => {
       const currentPhase = getCurrentSemesterType();
       const currentFullPhase = `Semester ${currentYear} ${currentPhase}`;
       const calculatedSemester = getDynamicSemesterNumber();
-      
-      // Determine the target semester:
-      // If profile has no semester or was stuck on 4 while current phase is 2026/2027 Ganjil (should be 5), sync to calculatedSemester.
-      // Otherwise, preserve profile.semester if user has customized it.
-      let targetSemester = profile.semester;
-      if (!targetSemester || (targetSemester === 4 && calculatedSemester === 5) || profile.lastPhaseLabel !== currentFullPhase) {
-        targetSemester = calculatedSemester;
-      }
 
-      const needsUpdate = 
-        profile.nim !== '051225896' || 
-        profile.programStudy !== 'SISTEM INFORMASI' || 
-        profile.faculty !== 'SAINS DAN TEKNOLOGI' ||
-        profile.semester !== targetSemester ||
-        profile.currentPhaseLabel !== currentFullPhase;
+      const needsNimDefault = !profile.nim || profile.nim === '000000000';
+      const needsProdiDefault = !profile.programStudy || profile.programStudy === 'Prodi Belum Set';
+      const needsFacultyDefault = !profile.faculty || profile.faculty === 'Fakultas Belum Set';
+      const needsSemesterDefault = !profile.semester;
+      const needsPhaseUpdate = profile.currentPhaseLabel !== currentFullPhase;
 
-      if (needsUpdate) {
+      if (
+        needsNimDefault ||
+        needsProdiDefault ||
+        needsFacultyDefault ||
+        needsSemesterDefault ||
+        needsPhaseUpdate
+      ) {
         const updatedProfile = {
           ...profile,
-          nim: '051225896',
-          programStudy: 'SISTEM INFORMASI',
-          faculty: 'SAINS DAN TEKNOLOGI',
-          semester: targetSemester,
+          ...(needsNimDefault ? { nim: '051225896' } : {}),
+          ...(needsProdiDefault ? { programStudy: 'SISTEM INFORMASI' } : {}),
+          ...(needsFacultyDefault ? { faculty: 'SAINS DAN TEKNOLOGI' } : {}),
+          ...(needsSemesterDefault ? { semester: calculatedSemester } : {}),
           currentPhaseLabel: currentFullPhase,
           lastPhaseLabel: currentFullPhase,
-          lastAutoSync: new Date().toISOString()
+          lastAutoSync: new Date().toISOString(),
         };
-        
+
         saveUserProfile(userId, updatedProfile).then(() => {
           refreshProfile();
         });

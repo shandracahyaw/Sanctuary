@@ -1,9 +1,9 @@
 import React, { useState, useRef } from 'react';
-import { Save, User as UserIcon, ShieldCheck, Loader2, LogOut, Camera, Heart } from 'lucide-react';
+import { Save, User as UserIcon, ShieldCheck, Loader2, LogOut, Camera, Heart, Trash2 } from 'lucide-react';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useLanguage } from '@/src/contexts/LanguageContext';
 import { saveUserProfile } from '@/src/services/firestoreService';
-import { cn } from '@/src/lib/utils';
+import { cn, resolveProfilePhotoUrl } from '@/src/lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { PageHeader } from '@/src/components/ui/PageHeader';
 
@@ -15,6 +15,8 @@ const Profile = () => {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [tempPhoto, setTempPhoto] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [saveFeedback, setSaveFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [formData, setFormData] = useState({
     displayName: profile?.displayName || '',
     nim: profile?.nim || '',
@@ -47,17 +49,36 @@ const Profile = () => {
     const profileData = isEvent ? null : customProfile;
     
     setSubmitting(true);
+    setSaveFeedback(null);
     
-    // Immediate state update for "instant" feel
-    const profileToSave = profileData || { ...profile, ...formData };
-    setProfileState(profileToSave);
+    // Immediate state update for "instant" feel, keeping fallback reference in case save fails
+    const previousProfile = profile;
+    const rawToSave = profileData || {
+      ...profile,
+      ...formData,
+      semester: Number(formData.semester) || 1,
+    };
+    setProfileState(rawToSave);
     
     try {
-      await saveUserProfile(userId, profileToSave);
+      await saveUserProfile(userId, rawToSave);
       await refreshProfile();
       setTempPhoto(null);
+      if (!profileData) {
+        setSaveFeedback({
+          type: 'success',
+          text: isEn ? 'Profile changes saved.' : 'Perubahan profil berhasil disimpan.',
+        });
+      }
     } catch (err) {
       console.error('Failed to save profile:', err);
+      if (previousProfile) setProfileState(previousProfile);
+      setSaveFeedback({
+        type: 'error',
+        text: isEn
+          ? 'Failed to save changes. Please check your input lengths and try again.'
+          : 'Gagal menyimpan perubahan. Periksa isian Anda lalu coba lagi.',
+      });
     } finally {
       setSubmitting(false);
     }
@@ -69,10 +90,16 @@ const Profile = () => {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    setPhotoError(null);
     if (file) {
       // Check file size (Firestore limit is 1MB for whole doc, keep image small)
       if (file.size > 800000) {
-        alert(isEn ? 'Photo is too large. Please select a photo under 800KB.' : 'Foto terlalu besar. Silakan pilih foto di bawah 800KB.');
+        setPhotoError(
+          isEn
+            ? 'Photo is too large. Please select an image under 800KB.'
+            : 'Ukuran foto terlalu besar. Pilih gambar di bawah 800KB.'
+        );
+        e.target.value = '';
         return;
       }
 
@@ -91,7 +118,29 @@ const Profile = () => {
       };
       reader.readAsDataURL(file);
     }
+    e.target.value = '';
   };
+
+  const handleDeletePhoto = async () => {
+    if (!userId || submitting) return;
+    setPhotoError(null);
+    setTempPhoto(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+    const updatedProfile = {
+      ...profile,
+      ...formData,
+      photoURL: '',
+    };
+    await handleSave(updatedProfile);
+  };
+
+  const resolvedPhoto = tempPhoto !== null ? tempPhoto : resolveProfilePhotoUrl(profile, user);
+  const hasPhoto = Boolean(resolvedPhoto);
+  const displayAvatarSrc =
+    resolvedPhoto ||
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'User')}&background=064e3b&color=fff`;
 
   return (
     <div className="space-y-8 pb-16 pt-4">
@@ -99,34 +148,68 @@ const Profile = () => {
 
       {/* Main Profile Info Card */}
       <div className="studelle-card p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 md:gap-8 relative overflow-hidden ring-1 ring-white/10 shadow-xl">
-        <div className="relative group shrink-0">
-          <input 
-            type="file" 
-            ref={fileInputRef} 
-            onChange={handleFileChange} 
-            accept="image/*" 
-            className="hidden" 
-          />
-          <div 
-            onClick={handleImageClick}
-            className="w-28 h-28 md:w-32 md:h-32 rounded-3xl bg-studelle-emerald-dark p-1 overflow-hidden shadow-xl rotate-1 transition-transform group-hover:rotate-0 duration-500 cursor-pointer"
-          >
-            <img 
-              src={tempPhoto || profile?.photoURL || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'User')}&background=064e3b&color=fff`} 
-              alt="Profile" 
-              className="w-full h-full object-cover rounded-2xl"
-              referrerPolicy="no-referrer"
+        <div className="flex flex-col items-center gap-3 shrink-0">
+          <div className="relative group">
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              onChange={handleFileChange} 
+              accept="image/*" 
+              className="hidden" 
             />
-            <div className="absolute inset-0 bg-studelle-emerald/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
-              {submitting ? <Loader2 size={24} className="text-white animate-spin" /> : <Camera size={24} className="text-white" />}
+            <div 
+              onClick={handleImageClick}
+              className="w-28 h-28 md:w-32 md:h-32 rounded-3xl bg-studelle-emerald-dark p-1 overflow-hidden shadow-xl rotate-1 transition-transform group-hover:rotate-0 duration-500 cursor-pointer"
+            >
+              <img 
+                src={displayAvatarSrc} 
+                alt="Profile" 
+                className="w-full h-full object-cover rounded-2xl"
+                referrerPolicy="no-referrer"
+              />
+              <div className="absolute inset-0 bg-studelle-emerald/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
+                {submitting ? <Loader2 size={24} className="text-white animate-spin" /> : <Camera size={24} className="text-white" />}
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={handleImageClick}
+              disabled={submitting}
+              title={isEn ? 'Change photo' : 'Ganti foto'}
+              className="absolute -bottom-1 -right-1 bg-studelle-accent text-white p-2 rounded-xl shadow-lg z-10 cursor-pointer hover:scale-110 transition-transform active:scale-95 disabled:opacity-60"
+            >
+               <Camera size={16} />
+            </button>
           </div>
-          <div 
-            onClick={handleImageClick}
-            className="absolute -bottom-1 -right-1 bg-studelle-accent text-white p-2 rounded-xl shadow-lg z-10 cursor-pointer hover:scale-110 transition-transform active:scale-95"
-          >
-             <Camera size={16} />
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleImageClick}
+              disabled={submitting}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-studelle-emerald/10 text-studelle-emerald hover:bg-studelle-emerald hover:text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Camera size={13} />
+              <span>{hasPhoto ? (isEn ? 'Change' : 'Ganti') : (isEn ? 'Upload' : 'Unggah')}</span>
+            </button>
+            {hasPhoto && (
+              <button
+                type="button"
+                onClick={handleDeletePhoto}
+                disabled={submitting}
+                title={isEn ? 'Delete profile photo' : 'Hapus foto profil'}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-red-600 hover:bg-red-600 hover:text-white hover:border-red-600 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 size={13} />
+                <span>{isEn ? 'Delete' : 'Hapus'}</span>
+              </button>
+            )}
           </div>
+          {photoError && (
+            <p className="text-[11px] text-red-600 font-semibold text-center max-w-[180px]">
+              {photoError}
+            </p>
+          )}
         </div>
 
         <div className="flex-1 space-y-4 text-center md:text-left w-full">
@@ -231,7 +314,19 @@ const Profile = () => {
               </div>
            </div>
 
-           <div className="pt-4 border-t border-studelle-emerald/10 flex justify-end">
+           <div className="pt-4 border-t border-studelle-emerald/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="min-h-[20px]">
+                {saveFeedback && (
+                  <p
+                    className={cn(
+                      'text-xs font-bold',
+                      saveFeedback.type === 'success' ? 'text-emerald-700' : 'text-red-600'
+                    )}
+                  >
+                    {saveFeedback.text}
+                  </p>
+                )}
+              </div>
               <button 
                 onClick={handleSave}
                 disabled={submitting}

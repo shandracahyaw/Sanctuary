@@ -24,7 +24,7 @@ import {
   subscribeCourses,
   subscribeGrades
 } from '@/src/services/firestoreService';
-import { cn } from '@/src/lib/utils';
+import { cn, resolveProfilePhotoUrl } from '@/src/lib/utils';
 import jsPDF from 'jspdf';
 import {
   drawUTHeader,
@@ -326,7 +326,7 @@ const SubjectMap = () => {
       const isAll = categoryTitle === 'ALL';
       const displayCategoryTitle = isAll ? '' : translateBidangIlmu(categoryTitle, language);
       const { logoDataUrl, photoDataUrl } = await prepareUTPdfAssets(
-        profile?.photoURL || user?.photoURL,
+        resolveProfilePhotoUrl(profile, user),
         studentName
       );
 

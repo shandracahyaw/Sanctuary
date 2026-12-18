@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from '@/src/components/ui/PageHeader';
 import { Plus, Printer, Calendar, Clock, MapPin, BookOpen, Edit3, Trash2, Loader2, FileSpreadsheet, CheckCircle2, ChevronDown } from 'lucide-react';
-import { cn } from '@/src/lib/utils';
+import { cn, resolveProfilePhotoUrl } from '@/src/lib/utils';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useLanguage, translateCourseName } from '@/src/contexts/LanguageContext';
 import { addUasSchedule, subscribeUasSchedules, updateUasSchedule, deleteUasSchedule, subscribeCourses } from '@/src/services/firestoreService';
@@ -193,7 +193,7 @@ const Uas = () => {
       const doc = new jsPDF();
       const studentName = profile?.displayName || user?.displayName || '-';
       const { logoDataUrl, photoDataUrl } = await prepareUTPdfAssets(
-        profile?.photoURL || user?.photoURL,
+        resolveProfilePhotoUrl(profile, user),
         studentName
       );
 

@@ -397,7 +397,35 @@ export function drawUTSummaryStrip(
 ): number {
   let y = startY;
   const hasTieredTypography = items.some((i) => i.size === 'medium' || i.size === 'large');
-  const stripH = hasTieredTypography ? 17 : 14;
+  const totalWeight = items.reduce((sum, item) => sum + (item.weightRatio || 1), 0);
+
+  const prepared = items.map((item) => {
+    const colW = (182 * (item.weightRatio || 1)) / totalWeight;
+    const tier = item.size || (item.highlight ? 'large' : 'normal');
+    const valFontSize = tier === 'large' ? 13.5 : tier === 'medium' ? 11 : 8.5;
+    const labelMaxW = Math.max(10, colW - 8);
+    const valMaxW = Math.max(10, colW - 7);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.1);
+    const labelLines: string[] = doc.splitTextToSize(item.label, labelMaxW);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(valFontSize);
+    const valueLines: string[] = doc.splitTextToSize(item.value, valMaxW);
+
+    const valLineStep = valFontSize * 0.42;
+    const labelLineStep = 3.0;
+    const labelBlockH = labelLines.length * labelLineStep;
+    const valBlockH = valueLines.length * valLineStep;
+    const neededH = 4.2 + labelBlockH + 2.4 + valBlockH + 3.0;
+
+    return { item, colW, tier, valFontSize, labelLines, valueLines, labelLineStep, valLineStep, neededH };
+  });
+
+  const baseStripH = hasTieredTypography ? 17 : 14;
+  const maxNeededH = Math.max(...prepared.map((p) => p.neededH), baseStripH);
+  const stripH = Math.ceil(maxNeededH * 10) / 10;
 
   if (y + stripH > 272) {
     doc.addPage();
@@ -410,11 +438,9 @@ export function drawUTSummaryStrip(
   doc.setLineWidth(0.3);
   doc.roundedRect(14, y, 182, stripH, 2.5, 2.5, 'FD');
 
-  const totalWeight = items.reduce((sum, item) => sum + (item.weightRatio || 1), 0);
   let cursorX = 14;
 
-  items.forEach((item, idx) => {
-    const colW = (182 * (item.weightRatio || 1)) / totalWeight;
+  prepared.forEach((p, idx) => {
     const cellX = cursorX + 4.5;
 
     if (idx > 0) {
@@ -426,33 +452,40 @@ export function drawUTSummaryStrip(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.1);
     doc.setTextColor(...UT_COLORS.slateMuted);
-    doc.text(item.label, cellX, y + (hasTieredTypography ? 5.5 : 5.2), { maxWidth: colW - 8 });
+    const labelStartY = y + (hasTieredTypography ? 5.5 : 5.2);
+    p.labelLines.forEach((line, lineIdx) => {
+      doc.text(line, cellX, labelStartY + lineIdx * p.labelLineStep);
+    });
 
-    const tier = item.size || (item.highlight ? 'large' : 'normal');
-    if (tier === 'large') {
+    if (p.tier === 'large') {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(13.5);
       doc.setTextColor(...UT_COLORS.navy);
-    } else if (tier === 'medium') {
+    } else if (p.tier === 'medium') {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(11);
       doc.setTextColor(...UT_COLORS.navyMedium);
     } else {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8.5);
-      doc.setTextColor(...(item.highlight ? UT_COLORS.navy : UT_COLORS.slateDark));
+      doc.setTextColor(...(p.item.highlight ? UT_COLORS.navy : UT_COLORS.slateDark));
     }
 
-    const valueY = hasTieredTypography
-      ? tier === 'large'
+    const defaultValueY = hasTieredTypography
+      ? p.tier === 'large'
         ? y + 13
-        : tier === 'medium'
+        : p.tier === 'medium'
         ? y + 12.6
         : y + 12
       : y + 10.6;
+    const minValueStartY = labelStartY + (p.labelLines.length - 1) * p.labelLineStep + 4.8;
+    const valueStartY = p.valueLines.length > 1 ? Math.max(y + 10.2, minValueStartY) : Math.max(defaultValueY, minValueStartY);
 
-    doc.text(item.value, cellX, valueY, { maxWidth: colW - 7 });
-    cursorX += colW;
+    p.valueLines.forEach((line, lineIdx) => {
+      doc.text(line, cellX, valueStartY + lineIdx * p.valLineStep);
+    });
+
+    cursorX += p.colW;
   });
 
   return y + stripH;
@@ -461,20 +494,23 @@ export function drawUTSummaryStrip(
 export interface UTSignatureOptions {
   city?: string;
   dateStr: string;
-  roleLabel: string;
-  name: string;
-  nim: string;
+  roleLabel?: string;
+  name?: string;
+  nim?: string;
   startY: number;
+  minimal?: boolean;
 }
 
 /**
  * Draws the right-aligned signature block matching the reference PDF (`Makassar, Date` / `Mahasiswa,` / gap / rule / Name / `NIM. ...`).
+ * When `minimal` is true (used for KHS), draws only place & date, blank space, and a thick line underneath.
  * Automatically inserts a clean page break if it would overlap the bottom wave.
  */
 export function drawUTSignature(doc: jsPDF, opts: UTSignatureOptions): number {
   let y = opts.startY;
-  // Total height of signature block is ~38mm; bottom wave ends around y=277mm
-  if (y + 40 > 274) {
+  const blockHeight = opts.minimal ? 30 : 40;
+  // Bottom wave ends around y=277mm
+  if (y + blockHeight > 274) {
     doc.addPage();
     drawUTTopBar(doc);
     y = 24;
@@ -487,7 +523,18 @@ export function drawUTSignature(doc: jsPDF, opts: UTSignatureOptions): number {
   doc.setFontSize(8.5);
   doc.setTextColor(...UT_COLORS.slateText);
   doc.text(`${opts.city || 'Makassar'}, ${opts.dateStr}`, sigLeftX, y);
-  doc.text(opts.roleLabel, sigLeftX, y + 5);
+
+  if (opts.minimal) {
+    const lineY = y + 24;
+    doc.setDrawColor(...UT_COLORS.slateDark);
+    doc.setLineWidth(0.8);
+    doc.line(sigLeftX, lineY, sigRightX, lineY);
+    return lineY + 2;
+  }
+
+  if (opts.roleLabel) {
+    doc.text(opts.roleLabel, sigLeftX, y + 5);
+  }
 
   const lineY = y + 24;
   doc.setDrawColor(...UT_COLORS.sigLine);
@@ -532,6 +579,24 @@ export function formatUTSignatureDate(isEn: boolean): string {
     month: 'long',
     year: 'numeric',
   });
+}
+
+const KHS_RELEASE_DATES: Record<number, { id: string; en: string }> = {
+  1: { id: '5 Februari 2025', en: '5 February 2025' },
+  2: { id: '6 Agustus 2025', en: '6 August 2025' },
+  3: { id: '27 Januari 2026', en: '27 January 2026' },
+  4: { id: '5 Agustus 2026', en: '5 August 2026' },
+  5: { id: '6 Januari 2027', en: '6 January 2027' },
+};
+
+/**
+ * Returns the fixed official release date for KHS Semesters 1–5, falling back to current date for others.
+ */
+export function formatUTKhsDate(semester: number | string, isEn: boolean): string {
+  const semNum = Number(semester);
+  const mapped = KHS_RELEASE_DATES[semNum];
+  if (mapped) return isEn ? mapped.en : mapped.id;
+  return formatUTSignatureDate(isEn);
 }
 
 /**

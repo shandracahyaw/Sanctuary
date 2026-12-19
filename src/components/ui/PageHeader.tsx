@@ -2,6 +2,7 @@ import React from 'react';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useLanguage } from '@/src/contexts/LanguageContext';
 import { LanguageToggle } from '@/src/components/ui/LanguageToggle';
+import { FullscreenToggle } from '@/src/components/ui/FullscreenToggle';
 import { ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import { resolveProfilePhotoUrl } from '@/src/lib/utils';
@@ -77,6 +78,7 @@ export const PageHeader = ({ title, showStatus = false }: PageHeaderProps) => {
         animate={{ opacity: 1, x: 0 }}
         className="flex items-center gap-3 sm:gap-4 opacity-90 self-end md:self-auto"
       >
+        <FullscreenToggle />
         <LanguageToggle variant="pill" className="shrink-0" />
 
         <div className="text-right">

@@ -262,19 +262,23 @@ const Transcript = () => {
         {
           label: isEn ? 'CUMULATIVE CREDITS' : 'TOTAL SKS KUMULATIF',
           value: `${tSks} ${isEn ? 'Credits' : 'SKS'}`,
+          weightRatio: 0.9,
         },
         {
           label: isEn ? 'TOTAL QUALITY POINTS' : 'TOTAL MUTU KUMULATIF',
           value: tPoints.toFixed(2),
+          weightRatio: 0.95,
         },
         {
           label: isEn ? 'DEGREE CLASSIFICATION' : 'PREDIKAT KELULUSAN',
           value: predikat,
+          weightRatio: 1.6,
         },
         {
           label: isEn ? 'CUMULATIVE GPA (CGPA)' : 'IP KUMULATIF (IPK)',
           value: tIpk.toFixed(2),
           highlight: true,
+          weightRatio: 1.05,
         },
       ]);
 

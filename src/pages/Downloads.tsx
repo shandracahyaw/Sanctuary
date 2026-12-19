@@ -18,6 +18,7 @@ import {
   formatFacultyDisplay,
   formatStudyProgramDisplay,
   formatUTSemesterDisplay,
+  formatUTKhsDate,
   formatUTSignatureDate,
   prepareUTPdfAssets,
   runUTAutoTable,
@@ -575,7 +576,12 @@ const Downloads = () => {
           },
         ]);
 
-        renderSignature(stripEndY + 13);
+        drawUTSignature(doc, {
+          city: 'Makassar',
+          dateStr: formatUTKhsDate(sem, isEn),
+          startY: stripEndY + 13,
+          minimal: true,
+        });
       } else if (type === 'ARSIP_05') {
         // 5. Peta Bidang Ilmu
         const rawSubjectMaps = userSubjectMaps;
@@ -820,19 +826,23 @@ const Downloads = () => {
           {
             label: isEn ? 'CUMULATIVE CREDITS' : 'TOTAL SKS KUMULATIF',
             value: `${totalSksKum} ${isEn ? 'Credits' : 'SKS'}`,
+            weightRatio: 0.9,
           },
           {
             label: isEn ? 'TOTAL QUALITY POINTS' : 'TOTAL MUTU KUMULATIF',
             value: totalMutuKum.toFixed(2),
+            weightRatio: 0.95,
           },
           {
             label: isEn ? 'DEGREE CLASSIFICATION' : 'PREDIKAT KELULUSAN',
             value: translatePredikat(ipk, targetLang),
+            weightRatio: 1.6,
           },
           {
             label: isEn ? 'CUMULATIVE GPA (CGPA)' : 'IP KUMULATIF (IPK)',
             value: ipk.toFixed(2),
             highlight: true,
+            weightRatio: 1.05,
           },
         ]);
 

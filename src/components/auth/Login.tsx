@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useLanguage } from '@/src/contexts/LanguageContext';
 import { LanguageToggle } from '@/src/components/ui/LanguageToggle';
+import { FullscreenToggle } from '@/src/components/ui/FullscreenToggle';
 import { Heart, LogIn, ShieldCheck, UserPlus, Mail, Lock, User as UserIcon, Loader2, GraduationCap } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -40,8 +41,9 @@ export const Login = () => {
       <div className="absolute -top-20 -left-20 w-96 h-96 bg-studelle-emerald/10 rounded-full blur-3xl animate-pulse" />
       <div className="absolute -bottom-20 -right-20 w-96 h-96 bg-studelle-gold/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
 
-      {/* Floating Language Switcher on Login Page */}
-      <div className="absolute top-6 right-6 z-50">
+      {/* Floating Fullscreen & Language Switcher on Login Page */}
+      <div className="absolute top-6 right-6 z-50 flex items-center gap-2">
+        <FullscreenToggle />
         <LanguageToggle variant="pill" />
       </div>
 

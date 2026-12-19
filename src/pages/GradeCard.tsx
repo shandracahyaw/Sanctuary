@@ -25,7 +25,7 @@ import {
   formatFacultyDisplay,
   formatStudyProgramDisplay,
   formatUTSemesterDisplay,
-  formatUTSignatureDate,
+  formatUTKhsDate,
   prepareUTPdfAssets,
   runUTAutoTable,
 } from '@/src/lib/utPdfTemplate';
@@ -300,11 +300,9 @@ const GradeCard = () => {
 
       drawUTSignature(doc, {
         city: 'Makassar',
-        dateStr: formatUTSignatureDate(isEn),
-        roleLabel: isEn ? 'Student,' : 'Mahasiswa,',
-        name: studentName,
-        nim: profile?.nim || '-',
+        dateStr: formatUTKhsDate(activeSem, isEn),
         startY: stripEndY + 13,
+        minimal: true,
       });
 
       finalizeUTPdfChrome(doc);
